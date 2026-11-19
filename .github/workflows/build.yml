@@ -88,7 +88,7 @@ jobs:
 
   release:
     name: Publier la version
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: [tests, windows, macos]
     runs-on: ubuntu-latest
     steps:
@@ -96,6 +96,15 @@ jobs:
         with: { path: out }
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v0.2.{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('Durum Labs 0.2 (build {0})', github.run_number) }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            Installeurs Durum Labs by Room Labs.
+            - Windows : DurumLabs-Windows.zip (VST3 + application autonome). Copie "Durum Labs.vst3" dans C:\Program Files\Common Files\VST3\
+            - macOS 11+ : DurumLabs-macOS.dmg (AU + VST3 + app). Clic droit > Ouvrir sur le .pkg.
+            Validé par pluginval (niveau 5) sur Windows et auval sur Mac.
           files: |
             out/DurumLabs-Windows/DurumLabs-Windows.zip
             out/DurumLabs-macOS/DurumLabs-macOS.dmg
