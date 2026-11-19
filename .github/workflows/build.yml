@@ -9,8 +9,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 jobs:
   tests:
@@ -36,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build
         run: |
-          cmake -B build -G "Visual Studio 17 2022" -A x64
+          cmake -B build -A x64
           cmake --build build --config Release --target DurumLabs_VST3 DurumLabs_Standalone
       - name: pluginval
         shell: pwsh
@@ -74,6 +72,7 @@ jobs:
       - name: Installeur DMG
         run: |
           A=build/DurumLabs_artefacts/Release
+          mkdir -p dmg
           mkdir -p root/Library/Audio/Plug-Ins/Components root/Library/Audio/Plug-Ins/VST3 root/Applications
           cp -R "$A/AU/Durum Labs.component" root/Library/Audio/Plug-Ins/Components/
           cp -R "$A/VST3/Durum Labs.vst3" root/Library/Audio/Plug-Ins/VST3/
@@ -98,18 +97,3 @@ jobs:
           files: |
             out/DurumLabs-Windows/DurumLabs-Windows.zip
             out/DurumLabs-macOS/DurumLabs-macOS.dmg
-
-  viewer:
-    name: Viewer web (GitHub Pages)
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    continue-on-error: true   # Pages demande un dépôt public (ou un compte Pro)
-    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-        with: { enablement: true }
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: viewer }
-      - id: deploy
-        uses: actions/deploy-pages@v4
