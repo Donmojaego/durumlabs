@@ -42,7 +42,9 @@ jobs:
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv
           .\pv\pluginval.exe --strictness-level 5 --skip-gui-tests --validate "build\DurumLabs_artefacts\Release\VST3\Durum Labs.vst3"
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $code = $LASTEXITCODE
+          Write-Host "pluginval exit code: $code"
+          if ($code -ne 0) { exit 1 }
       - name: Paquet
         shell: pwsh
         run: |

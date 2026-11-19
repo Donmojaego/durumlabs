@@ -60,9 +60,17 @@ SkinFilters filtersFor (const juce::String& id)
 }
 } // namespace
 
+static std::map<juce::String, std::unique_ptr<Assets>>& assetCache()
+{
+    static auto* c = new std::map<juce::String, std::unique_ptr<Assets>>(); // jamais détruit statiquement
+    return *c;
+}
+
+void Assets::clearCache() { assetCache().clear(); juce::ImageCache::releaseUnusedImages(); }
+
 const Assets& Assets::forSkin (const juce::String& skinId)
 {
-    static std::map<juce::String, std::unique_ptr<Assets>> cache;
+    auto& cache = assetCache();
     if (auto it = cache.find (skinId); it != cache.end()) return *it->second;
 
     using namespace BinaryData;

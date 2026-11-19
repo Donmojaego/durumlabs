@@ -14,6 +14,7 @@ struct Assets
     std::array<juce::Image, 3> drops;    // reverb, chorus, flanger
 
     static const Assets& forSkin (const juce::String& skinId);
+    static void clearCache();   // à appeler quand le dernier éditeur se ferme (évite de détruire des images après JUCE)
 };
 
 // Largeur visible de la galette dans chaque image (px écran, design 1x)

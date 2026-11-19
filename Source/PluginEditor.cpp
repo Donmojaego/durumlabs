@@ -182,9 +182,12 @@ void ControlPanel::resized()
 }
 
 //==============================================================================
+static int liveEditors = 0;
+
 DurumLabsEditor::DurumLabsEditor (DurumLabsProcessor& p)
     : AudioProcessorEditor (p), proc (p), panel (p), keyboard (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard)
 {
+    ++liveEditors;
     setLookAndFeel (&laf);
     addAndMakeVisible (root);
     root.addAndMakeVisible (shell);
@@ -208,7 +211,13 @@ DurumLabsEditor::DurumLabsEditor (DurumLabsProcessor& p)
     startTimerHz (60);
 }
 
-DurumLabsEditor::~DurumLabsEditor() { setLookAndFeel (nullptr); }
+DurumLabsEditor::~DurumLabsEditor()
+{
+    stopTimer();
+    setLookAndFeel (nullptr);
+    root.removeAllChildren();
+    if (--liveEditors == 0) durum::Assets::clearCache();
+}
 
 void DurumLabsEditor::resized()
 {

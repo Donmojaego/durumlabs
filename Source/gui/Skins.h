@@ -30,32 +30,6 @@ inline const Skin& skinById (const juce::String& id)
     return skins().front();
 }
 
-// Galette : tuile 300x300 générée (taches de cuisson), mise en cache par skin.
-inline juce::Image galetteTile (const Skin& k)
-{
-    static std::map<juce::String, juce::Image> cache;
-    if (auto it = cache.find (k.id); it != cache.end()) return it->second;
-    juce::Image img (juce::Image::ARGB, 300, 300, true);
-    juce::Graphics g (img);
-    g.fillAll (k.base);
-    juce::Random r (42);
-    for (int i = 0; i < 70; ++i)
-    {
-        float rad = 3.0f + r.nextFloat() * 10.0f, x = r.nextFloat() * 300, y = r.nextFloat() * 300;
-        juce::ColourGradient cg (k.spot.withAlpha (0.55f * (0.35f + r.nextFloat() * 0.65f)), x, y, k.spot.withAlpha (0.0f), x + rad, y, true);
-        g.setGradientFill (cg);
-        g.fillEllipse (x - rad, y - rad * 0.8f, rad * 2, rad * 1.6f);
-    }
-    for (int i = 0; i < 90; ++i)
-    {
-        g.setColour (k.spot.withAlpha (0.2f + r.nextFloat() * 0.4f));
-        float rad = 0.6f + r.nextFloat() * 1.2f;
-        g.fillEllipse (r.nextFloat() * 300, r.nextFloat() * 300, rad * 2, rad * 2);
-    }
-    cache[k.id] = img;
-    return img;
-}
-
 //==============================================================================
 class DurumLAF : public juce::LookAndFeel_V4
 {
