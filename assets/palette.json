@@ -1,0 +1,14 @@
+{
+  "brand": "DURUM LABS",
+  "logo": {
+    "shape": "D monogram inspired by a folded durum wrap",
+    "waveform": "three bars inside the D",
+    "stack": ["icon", "DURUM", "LABS"]
+  },
+  "skins": [
+    {"id": "gold_spice", "label": "Or épicé", "base": "#E4B36A", "panel": "#571D1E", "accent": "#D99423", "metal": "#B98A4B"},
+    {"id": "gourmet_cream", "label": "Gourmet crème", "base": "#F0E2C9", "panel": "#5C2630", "accent": "#B86C38", "metal": "#D0A16F"},
+    {"id": "pepper_sesame", "label": "Poivre & sésame", "base": "#493A30", "panel": "#201F1C", "accent": "#B97845", "metal": "#A9A39A"},
+    {"id": "electronic_night", "label": "Nuit électronique", "base": "#33233F", "panel": "#171D2B", "accent": "#43C4C2", "metal": "#A47BC5"}
+  ]
+}

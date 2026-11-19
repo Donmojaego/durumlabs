@@ -1,0 +1,115 @@
+name: Build Durum Labs
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  tests:
+    name: Tests (presets + captures GUI)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dépendances Linux
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libfreetype-dev libfontconfig1-dev libxrandr-dev libxinerama-dev libxcursor-dev libxext-dev libgl1-mesa-dev xvfb
+      - name: Build tests
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DDURUM_TESTS=ON
+          cmake --build build --target DurumTests -j4
+      - name: Jouer tous les presets + captures
+        run: xvfb-run -a ./build/DurumTests_artefacts/Release/DurumTests captures
+      - uses: actions/upload-artifact@v4
+        with: { name: captures-gui, path: captures }
+
+  windows:
+    name: Windows VST3
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64
+          cmake --build build --config Release --target DurumLabs_VST3 DurumLabs_Standalone
+      - name: pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
+          Expand-Archive pv.zip -DestinationPath pv
+          .\pv\pluginval.exe --strictness-level 5 --skip-gui-tests --validate "build\DurumLabs_artefacts\Release\VST3\Durum Labs.vst3"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Paquet
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item -Recurse "build\DurumLabs_artefacts\Release\VST3\Durum Labs.vst3" dist\
+          Copy-Item "build\DurumLabs_artefacts\Release\Standalone\Durum Labs.exe" dist\
+          Copy-Item docs\INSTALL_WINDOWS.txt dist\
+          Compress-Archive -Path dist\* -DestinationPath DurumLabs-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: DurumLabs-Windows, path: DurumLabs-Windows.zip }
+
+  macos:
+    name: macOS AU + VST3 (universel)
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          cmake --build build --config Release --target DurumLabs_VST3 DurumLabs_AU DurumLabs_Standalone -- -quiet
+      - name: Validation AU
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build/DurumLabs_artefacts/Release/AU/Durum Labs.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aumu DrLb Rmlb
+      - name: Installeur DMG
+        run: |
+          A=build/DurumLabs_artefacts/Release
+          mkdir -p root/Library/Audio/Plug-Ins/Components root/Library/Audio/Plug-Ins/VST3 root/Applications
+          cp -R "$A/AU/Durum Labs.component" root/Library/Audio/Plug-Ins/Components/
+          cp -R "$A/VST3/Durum Labs.vst3" root/Library/Audio/Plug-Ins/VST3/
+          cp -R "$A/Standalone/Durum Labs.app" root/Applications/
+          codesign --force --deep -s - "root/Library/Audio/Plug-Ins/Components/Durum Labs.component" "root/Library/Audio/Plug-Ins/VST3/Durum Labs.vst3" "root/Applications/Durum Labs.app"
+          pkgbuild --root root --identifier fr.7throomacademy.durumlabs --version 0.1.0 --install-location / dmg/DurumLabs.pkg
+          cp docs/INSTALL_MAC.txt dmg/
+          hdiutil create -volname "Durum Labs" -srcfolder dmg -ov -format UDZO DurumLabs-macOS.dmg
+      - uses: actions/upload-artifact@v4
+        with: { name: DurumLabs-macOS, path: DurumLabs-macOS.dmg }
+
+  release:
+    name: Publier la version
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [tests, windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/DurumLabs-Windows/DurumLabs-Windows.zip
+            out/DurumLabs-macOS/DurumLabs-macOS.dmg
+
+  viewer:
+    name: Viewer web (GitHub Pages)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    continue-on-error: true   # Pages demande un dépôt public (ou un compte Pro)
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        with: { enablement: true }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: viewer }
+      - id: deploy
+        uses: actions/deploy-pages@v4

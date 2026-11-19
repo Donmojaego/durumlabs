@@ -1,0 +1,75 @@
+// Test hors-ligne : joue chaque preset, vérifie le son (pas de silence, pas de NaN, pas de saturation),
+// mesure le CPU, puis exporte des captures du GUI (fermé / sauce / viande / fluidité) pour chaque skin.
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+#include "Presets.h"
+
+int main (int argc, char** argv)
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    const juce::File outDir = argc > 1 ? juce::File (juce::String (argv[1])) : juce::File::getCurrentWorkingDirectory().getChildFile ("test-out");
+    outDir.createDirectory();
+
+    DurumLabsProcessor p;
+    const double sr = 48000; const int block = 512;
+    p.setPlayConfigDetails (0, 2, sr, block);
+    p.prepareToPlay (sr, block);
+
+    int failures = 0;
+    juce::AudioBuffer<float> buf (2, block);
+    juce::String report;
+    const auto& presets = factoryPresets();
+    for (int i = 0; i < (int) presets.size(); ++i)
+    {
+        p.loadPreset (i);
+        float peak = 0; double rms = 0; bool nan = false; long count = 0;
+        const auto t0 = juce::Time::getMillisecondCounterHiRes();
+        const int blocks = (int) (sr * 2.0 / block);
+        for (int b = 0; b < blocks; ++b)
+        {
+            juce::MidiBuffer m;
+            if (b == 0) { m.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 0); m.addEvent (juce::MidiMessage::noteOn (1, 64, (juce::uint8) 90), 10); m.addEvent (juce::MidiMessage::noteOn (1, 67, (juce::uint8) 90), 20); }
+            if (b == blocks / 2) for (int n : { 60, 64, 67 }) m.addEvent (juce::MidiMessage::noteOff (1, n), 0);
+            p.processBlock (buf, m);
+            for (int c = 0; c < 2; ++c)
+                for (int s = 0; s < block; ++s)
+                {
+                    const float v = buf.getSample (c, s);
+                    if (! std::isfinite (v)) nan = true;
+                    peak = juce::jmax (peak, std::abs (v)); rms += v * v; ++count;
+                }
+        }
+        const double ms = juce::Time::getMillisecondCounterHiRes() - t0;
+        rms = std::sqrt (rms / (double) count);
+        const bool ok = ! nan && peak > 0.01f && peak <= 1.0f;
+        if (! ok) ++failures;
+        report << (ok ? "OK   " : "FAIL ") << juce::String::fromUTF8 (presets[(size_t) i].name).paddedRight (' ', 1) << " | pic " << juce::String (peak, 3)
+               << " | rms " << juce::String (rms, 4) << " | CPU " << juce::String (ms / 2000.0 * 100.0, 1) << " % du temps reel\n";
+        // silence entre presets
+        for (int b = 0; b < 200; ++b) { juce::MidiBuffer m; if (b == 0) m.addEvent (juce::MidiMessage::allNotesOff (1), 0); p.processBlock (buf, m); }
+    }
+    std::cout << report << std::endl;
+
+    // Captures du GUI
+    std::unique_ptr<DurumLabsEditor> ed (dynamic_cast<DurumLabsEditor*> (p.createEditor()));
+    ed->setSize (820, 870);
+    const char* tabs[] { "ferme", "sauce", "viande", "fluidite" };
+    for (auto& sk : durum::skins())
+    {
+        p.apvts.state.setProperty ("skin", sk.id, nullptr);
+        ed.reset (dynamic_cast<DurumLabsEditor*> (p.createEditor()));
+        ed->setSize (820, 870);
+        for (int t = -1; t < 3; ++t)
+        {
+            ed->openTab (t); ed->finishAnimation();
+            auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
+            juce::File f = outDir.getChildFile (sk.id + "_" + tabs[t + 1] + ".png");
+            f.deleteFile();
+            juce::FileOutputStream os (f);
+            juce::PNGImageFormat().writeImageToStream (img, os);
+        }
+    }
+    ed.reset();
+    std::cout << (failures ? "ECHEC: " + juce::String (failures) + " preset(s)" : juce::String ("Tous les presets sonnent.")) << std::endl;
+    return failures ? 1 : 0;
+}

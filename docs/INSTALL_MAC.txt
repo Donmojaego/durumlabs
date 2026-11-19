@@ -1,0 +1,9 @@
+DURUM LABS - installation macOS (11 ou plus, Apple Silicon et Intel)
+====================================================================
+
+1. Ouvre DurumLabs.pkg avec clic droit > Ouvrir (l'installeur n'est pas notarise par Apple).
+   Si macOS bloque : Reglages Systeme > Confidentialite et securite > Ouvrir quand meme.
+
+2. Installe : AU + VST3 + application autonome "Durum Labs" dans Applications.
+
+3. Logic / Ableton : relance le logiciel, Durum Labs apparait dans les instruments (Room Labs).

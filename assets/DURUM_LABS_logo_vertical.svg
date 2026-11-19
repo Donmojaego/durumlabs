@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300" role="img" aria-labelledby="title desc">
+  <title id="title">DURUM LABS</title>
+  <desc id="desc">A minimal D-shaped durum wrap with an audio waveform inside, stacked over the DURUM LABS wordmark.</desc>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M91 30v104c0 10 8 18 18 18h43c38 0 67-29 67-68s-29-68-67-68h-43c-10 0-18 6-18 14Z" stroke="#25352D" stroke-width="14"/>
+    <path d="m92 48 29 18" stroke="#B86C38" stroke-width="8"/>
+    <path d="M132 93v16M155 78v46M178 88v26" stroke="#B86C38" stroke-width="9"/>
+  </g>
+  <text x="160" y="221" text-anchor="middle" fill="#25352D" font-family="Arial, Helvetica, sans-serif" font-size="35" font-weight="700" letter-spacing="3">DURUM</text>
+  <text x="160" y="263" text-anchor="middle" fill="#B86C38" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="600" letter-spacing="8">LABS</text>
+</svg>
