@@ -1,0 +1,12 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+/home/claude/durum-labs/build-win/DurumLabs_artefacts/JuceLibraryCode/DurumLabs_resources.rc
+windows.h
+-
+

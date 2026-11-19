@@ -85,7 +85,7 @@ void TabButton::paintButton (juce::Graphics& g, bool over, bool)
     g.drawImage (on ? A.tabActive : A.tabNormal, r.translated (0, over && ! on ? -1.0f : 0.0f));
     if (over) { g.setColour (juce::Colours::white.withAlpha (0.07f)); g.fillRoundedRectangle (r.reduced (4), r.getHeight() * 0.35f); }
     g.setFont (font (13, true));
-    auto tw = juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), getName());
+    auto tw = durumcompat::stringWidth (g.getCurrentFont(), getName());
     float x = r.getCentreX() - (tw + 26) * 0.5f, cy = r.getCentreY();
     auto txt = on ? juce::Colour (0xfffff8e6) : k.ink;
     // icône

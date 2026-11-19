@@ -14,6 +14,12 @@ else()
     FetchContent_MakeAvailable(JUCE)
 endif()
 
+if(CMAKE_CROSSCOMPILING)
+    set(DURUM_MANIFEST FALSE)
+else()
+    set(DURUM_MANIFEST TRUE)
+endif()
+
 juce_add_plugin(DurumLabs
     COMPANY_NAME "Room Labs"
     COMPANY_WEBSITE "https://7throomacademy.fr"
@@ -30,6 +36,7 @@ juce_add_plugin(DurumLabs
     VST3_CATEGORIES Instrument Synth
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
     COPY_PLUGIN_AFTER_BUILD FALSE
+    VST3_AUTO_MANIFEST ${DURUM_MANIFEST}
     FORMATS VST3 AU Standalone)
 
 file(GLOB DURUM_ASSETS ${CMAKE_CURRENT_SOURCE_DIR}/assets/or_epice/*.png)

@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <map>
+#include "../JuceCompat.h"
 #include "Assets.h"
 
 namespace durum
