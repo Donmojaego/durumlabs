@@ -1,33 +1,31 @@
 #pragma once
 #include "Skins.h"
+#include "Assets.h"
 
 namespace durum
 {
-// Dessine la scène : fond, garniture, galette (fermée -> déroulée), rabats, aluminium, fumée.
+// Dessine la scène à partir des calques PNG : fond, galette (5 images de dépliage),
+// garniture, aluminium, écussons, fumée. Les contrôles sont des composants séparés posés par-dessus.
 class DurumShell : public juce::Component
 {
 public:
-    static constexpr int rootW = 820, rootH = 870;
-    static constexpr float closedW = 280, openW = 780, topY = 14, height = 720;
+    static constexpr int rootW = 820, rootH = 900;
 
     DurumShell();
-    void setSkin (const Skin& k) { skin = k; repaint(); }
-    // open : 0 fermé -> 1 ouvert ; sheen : 0..1 passage du reflet pendant l'animation
-    void setAnim (float openAmount, float sheenPos, float breath, float hit);
+    void setSkin (const Skin& k);
+    // p : 0 = fermé … 4 = ouvert (position dans la suite d'images)
+    void setAnim (float p, float breath, float hit);
     void addSmoke();
     void tickSmoke (float dt);
 
-    juce::Rectangle<float> durumRect() const;
-    juce::Rectangle<int> panelRect() const;
+    static juce::Rectangle<int> closedUiRect() { return { 316, 170, 188, 384 }; }
+    static juce::Rectangle<int> openUiRect()   { return { 110, 186, 600, 444 }; }
 
     void paint (juce::Graphics&) override;
 
 private:
-    void buildFilling();
-    void buildFoil();
-    Skin skin = skins().front();
-    float open = 0, sheen = -1, breath = 0, hit = 0;
-    juce::Image filling, foil;
+    const Assets* assets = nullptr;
+    float P = 0, breath = 0, hit = 0;
     struct Puff { float x, y, dx, age; };
     std::vector<Puff> puffs;
     juce::Random rng;

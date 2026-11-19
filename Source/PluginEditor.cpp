@@ -29,9 +29,9 @@ ControlPanel::ControlPanel (DurumLabsProcessor& p)
     pNext.onClick = [this] { proc.loadPreset (proc.currentPreset() + 1); refresh(); };
     bar.onPresetStep = [this] (int d) { proc.loadPreset (proc.currentPreset() + d); refresh(); };
     bar.onSettings = [this] { if (onSettings) onSettings(); };
-    back.onClick = [this] { if (onBack) onBack(); };
+    bar.onBack = [this] { if (onBack) onBack(); };
     for (auto* b : { &iPrev, &iNext }) addAndMakeVisible (*b);
-    for (auto* b : { &pPrev, &pNext, &back }) addChildComponent (*b);
+    for (auto* b : { &pPrev, &pNext }) addChildComponent (*b);
     for (int i = 0; i < 3; ++i) { addAndMakeVisible (tabs[i]); tabs[i].onClick = [this, i] { if (onTab) onTab (i); }; }
     addChildComponent (sauce); addChildComponent (viande); addChildComponent (fluid); addChildComponent (bar);
     refresh();
@@ -51,7 +51,7 @@ void ControlPanel::fillInstrumentBox()
 void ControlPanel::setOpenLayout (bool o)
 {
     openLayout = o;
-    for (auto* c : std::initializer_list<juce::Component*> { &preset, &pPrev, &pNext, &back, &bar }) c->setVisible (o);
+    for (auto* c : std::initializer_list<juce::Component*> { &preset, &pPrev, &pNext, &bar }) c->setVisible (o);
     resized(); repaint();
 }
 
@@ -66,7 +66,7 @@ void ControlPanel::setTab (int t)
 
 void ControlPanel::setContentAlpha (float a)
 {
-    for (auto* c : getChildren()) c->setAlpha (a);
+    setAlpha (a);
 }
 
 void ControlPanel::refresh()
@@ -80,108 +80,105 @@ void ControlPanel::refresh()
 void ControlPanel::paint (juce::Graphics& g)
 {
     const auto& k = currentSkin (*this);
-    auto r = getLocalBounds().toFloat().reduced (2);
-    g.setColour (k.panel.withAlpha (0.4f)); g.fillRoundedRectangle (r.expanded (2), 26);
-    g.setGradientFill (juce::ColourGradient (k.panel.interpolatedWith (juce::Colours::white, 0.08f), 0, r.getY(), k.panel, 0, r.getBottom(), false));
-    g.fillRoundedRectangle (r, 24);
-    g.setColour (k.metal.withAlpha (0.85f)); g.drawRoundedRectangle (r, 24, 2);
-
-    // logo
-    g.setFont (juce::FontOptions (juce::Font::getDefaultSerifFontName(), openLayout ? 24.0f : 30.0f, juce::Font::bold));
+    const juce::Colour gold (0xffE7B04C), goldDim (0xffC98B3E);
+    auto title = [&] (juce::Rectangle<float> r, const juce::String& t, float size, juce::Justification j)
+    {
+        g.setFont (juce::FontOptions (juce::Font::getDefaultSerifFontName(), size, juce::Font::bold));
+        g.setColour (juce::Colour (0xff4a1408)); g.drawText (t, r.translated (0, 2), j);
+        g.setColour (gold); g.drawText (t, r, j);
+    };
+    auto lr = logoArea.toFloat();
     if (openLayout)
     {
-        const float tw = 230;
-        auto lr = logoArea.toFloat();
-        float x = lr.getCentreX() - tw * 0.5f;
-        drawLogo (g, { x, lr.getY() + 2, 40, 36 }, k);
-        g.setColour (k.accent); g.drawText ("DURUM", juce::Rectangle<float> (x + 50, lr.getY(), 120, lr.getHeight()), juce::Justification::centredLeft);
-        g.setColour (k.metal); g.setFont (uiFont (12, true));
-        g.drawText ("L A B S", juce::Rectangle<float> (x + 170, lr.getY() + 4, 70, lr.getHeight()), juce::Justification::centredLeft);
+        const float tw = 240, x = lr.getCentreX() - tw * 0.5f;
+        drawLogo (g, { x, lr.getY() + 3, 34, 30 }, Skin { k.id, {}, k.base, k.panel, gold, goldDim, k.ink, k.spot, k.bg1, k.bg2 });
+        title ({ x + 42, lr.getY(), 210, lr.getHeight() }, "DURUM LABS", 28, juce::Justification::centredLeft);
     }
     else
     {
-        auto lr = logoArea.toFloat();
-        drawLogo (g, { lr.getCentreX() - 27, lr.getY(), 54, 46 }, k);
-        g.setColour (k.accent); g.drawText ("DURUM", lr.withTrimmedTop (48).withHeight (32), juce::Justification::centred);
-        g.setColour (k.metal); g.setFont (uiFont (12, true));
-        g.drawText ("L  A  B  S", lr.withTrimmedTop (80).withHeight (14), juce::Justification::centred);
+        drawLogo (g, { lr.getCentreX() - 23, lr.getY(), 46, 40 }, Skin { k.id, {}, k.base, k.panel, gold, goldDim, k.ink, k.spot, k.bg1, k.bg2 });
+        title (lr.withTrimmedTop (42).withHeight (30), "DURUM", 30, juce::Justification::centred);
+        title (lr.withTrimmedTop (70).withHeight (22), "L A B S", 19, juce::Justification::centred);
     }
 
-    g.setColour (k.ink.withAlpha (0.7f)); g.setFont (uiFont (10, true));
-    g.drawText ("INSTRUMENT", instrument.getX(), instrument.getY() - 16, 120, 14, juce::Justification::left);
-    if (openLayout) g.drawText ("PRESET", preset.getX(), preset.getY() - 16, 120, 14, juce::Justification::left);
+    g.setColour (goldDim); g.setFont (uiFont (10, true));
+    g.drawText ("INSTRUMENT", openLayout ? iPrev.getX() : instrument.getX(), instrument.getY() - 15, openLayout ? 120 : instrument.getWidth(), 13,
+                openLayout ? juce::Justification::left : juce::Justification::centred);
+    if (openLayout) g.drawText ("PRESET", pPrev.getX(), preset.getY() - 15, 120, 13, juce::Justification::left);
 
     if (! openLayout)
     {
         auto s = summaryArea.toFloat();
-        g.setColour (juce::Colours::black.withAlpha (0.28f)); g.fillRoundedRectangle (s, 12);
+        g.setColour (juce::Colour (0x730f0202)); g.fillRoundedRectangle (s, 10);
+        g.setColour (juce::Colour (0x40E7B04C)); g.drawRoundedRectangle (s, 10, 1);
         auto get = [&] (const char* id) { return proc.apvts.getRawParameterValue (id)->load(); };
         juce::StringArray sc;
         for (int i = 0; i < 2; ++i) if (proc.sauce (i) > 0) sc.add (sauceLabels()[proc.sauce (i)]);
         const juce::String rows[4][2] {
-            { "Preset", preset.getText().isNotEmpty() ? preset.getText() : juce::String::fromUTF8 (factoryPresets()[(size_t) proc.currentPreset()].name) },
+            { "Preset", juce::String::fromUTF8 (factoryPresets()[(size_t) proc.currentPreset()].name) },
+            { "Section", tab == 0 ? juce::String ("Sauce") : tab == 1 ? juce::String ("Viande") : tab == 2 ? juce::String::fromUTF8 ("Fluidité") : juce::String ("Showroom") },
             { "Sauce", sc.isEmpty() ? juce::String ("aucune") : sc.joinIntoString (" + ") },
-            { "Viande", meatLabels()[(int) get (pid::meat)] },
-            { juce::String::fromUTF8 ("Fluidité"), "Rev " + juce::String (juce::roundToInt (get (pid::reverb) * 100)) + " - Cho " + juce::String (juce::roundToInt (get (pid::chorus) * 100)) + " - Fla " + juce::String (juce::roundToInt (get (pid::flanger) * 100)) } };
-        auto rr = s.reduced (10, 8);
+            { "Viande", meatLabels()[(int) get (pid::meat)] } };
+        auto rr = s.reduced (10, 7);
         const float rh = rr.getHeight() / 4;
         for (int i = 0; i < 4; ++i)
         {
             auto line = rr.removeFromTop (rh);
-            g.setColour (k.ink.withAlpha (0.7f)); g.setFont (uiFont (11.5f));
-            g.drawText (rows[i][0], line.removeFromLeft (56), juce::Justification::centredLeft);
-            g.setColour (k.accent); g.setFont (uiFont (11.5f, true));
+            g.setColour (goldDim); g.setFont (uiFont (11));
+            g.drawText (rows[i][0], line.removeFromLeft (50), juce::Justification::centredLeft);
+            g.setColour (k.ink); g.setFont (uiFont (11, true));
             g.drawFittedText (rows[i][1], line.toNearestInt(), juce::Justification::centredLeft, 1, 0.8f);
         }
-        auto v = vuArea.toFloat();
-        g.setColour (k.ink.withAlpha (0.6f)); g.setFont (uiFont (10, true));
-        g.drawText ("NIVEAU", v.removeFromTop (14), juce::Justification::left);
-        g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillRoundedRectangle (v.withHeight (6), 3);
-        g.setColour (k.accent); g.fillRoundedRectangle (v.withHeight (6).withWidth (v.getWidth() * juce::jmin (1.0f, vu * 1.6f)), 3);
+        auto v = vuArea.toFloat().withHeight (5);
+        g.setColour (juce::Colours::black.withAlpha (0.45f)); g.fillRoundedRectangle (v, 2.5f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffD99423), v.getX(), 0, juce::Colour (0xffffe2a0), v.getRight(), 0, false));
+        g.fillRoundedRectangle (v.withWidth (v.getWidth() * juce::jmin (1.0f, vu * 1.6f)), 2.5f);
     }
     else
     {
-        g.setColour (juce::Colours::black.withAlpha (0.28f)); g.fillRoundedRectangle (contentArea.toFloat(), 16);
-        g.setColour (k.metal.withAlpha (0.35f)); g.drawRoundedRectangle (contentArea.toFloat(), 16, 1);
+        auto c = contentArea.toFloat();
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0x8c120303), 0, c.getY(), juce::Colour (0x8c1e0605), 0, c.getBottom(), false));
+        g.fillRoundedRectangle (c, 14);
+        g.setColour (juce::Colour (0x59E7B04C)); g.drawRoundedRectangle (c, 14, 1);
     }
 }
 
 void ControlPanel::resized()
 {
-    auto r = getLocalBounds().reduced (18, 16);
+    auto r = getLocalBounds();
     if (! openLayout)
     {
-        logoArea = r.removeFromTop (96);
-        r.removeFromTop (22);
-        auto row = r.removeFromTop (34);
-        iPrev.setBounds (row.removeFromLeft (28)); iNext.setBounds (row.removeFromRight (28));
-        instrument.setBounds (row.reduced (3, 0));
-        r.removeFromTop (14);
-        for (auto& t : tabs) { t.setBounds (r.removeFromTop (40)); r.removeFromTop (8); }
-        vuArea = r.removeFromBottom (22);
-        r.removeFromBottom (8);
-        summaryArea = r.withTrimmedTop (4);
+        logoArea = r.removeFromTop (92);
+        r.removeFromTop (18);
+        auto row = r.removeFromTop (32);
+        iPrev.setBounds (row.removeFromLeft (24)); iNext.setBounds (row.removeFromRight (24));
+        instrument.setBounds (row.reduced (2, 0));
+        r.removeFromTop (10);
+        for (auto& t : tabs) { t.setBounds (r.removeFromTop (42)); r.removeFromTop (6); }
+        vuArea = r.removeFromBottom (8);
+        r.removeFromBottom (6);
+        summaryArea = r.withTrimmedTop (2);
         contentArea = {};
     }
     else
     {
-        back.setBounds (r.getX(), r.getY() + 4, 76, 26);
-        logoArea = r.removeFromTop (40);
-        r.removeFromTop (22);
-        auto row = r.removeFromTop (32);
-        auto left = row.removeFromLeft (row.getWidth() / 2).withTrimmedRight (8), right = row.withTrimmedLeft (8);
-        iPrev.setBounds (left.removeFromLeft (28)); iNext.setBounds (left.removeFromRight (28)); instrument.setBounds (left.reduced (3, 0));
-        pPrev.setBounds (right.removeFromLeft (28)); pNext.setBounds (right.removeFromRight (28)); preset.setBounds (right.reduced (3, 0));
-        r.removeFromTop (12);
-        auto tr = r.removeFromTop (40);
+        logoArea = r.removeFromTop (36);
+        r.removeFromTop (20);
+        auto row = r.removeFromTop (30).reduced (22, 0);
+        auto left = row.removeFromLeft (row.getWidth() / 2).withTrimmedRight (7), right = row.withTrimmedLeft (7);
+        iPrev.setBounds (left.removeFromLeft (26)); iNext.setBounds (left.removeFromRight (26)); instrument.setBounds (left.reduced (2, 0));
+        pPrev.setBounds (right.removeFromLeft (26)); pNext.setBounds (right.removeFromRight (26)); preset.setBounds (right.reduced (2, 0));
+        r.removeFromTop (9);
+        auto tr = r.removeFromTop (42);
         const int tw = (tr.getWidth() - 16) / 3;
-        for (int i = 0; i < 3; ++i) tabs[i].setBounds (tr.getX() + i * (tw + 8), tr.getY(), tw, 40);
-        bar.setBounds (r.removeFromBottom (34));
-        r.removeFromBottom (10); r.removeFromTop (10);
+        for (int i = 0; i < 3; ++i) tabs[i].setBounds (tr.getX() + i * (tw + 8), tr.getY(), tw, 42);
+        bar.setBounds (r.removeFromBottom (36));
+        r.removeFromBottom (9); r.removeFromTop (9);
         contentArea = r;
-        auto inner = r.reduced (12);
+        auto inner = r.reduced (12, 10);
         sauce.setBounds (inner); viande.setBounds (inner); fluid.setBounds (inner);
     }
+    for (auto* b : { &iPrev, &iNext, &pPrev, &pNext }) b->setBounds (b->getBounds().withSizeKeepingCentre (14, 14));
 }
 
 //==============================================================================
@@ -207,7 +204,7 @@ DurumLabsEditor::DurumLabsEditor (DurumLabsProcessor& p)
     setResizable (true, true);
     setResizeLimits (DurumShell::rootW / 2, DurumShell::rootH / 2, DurumShell::rootW * 2, DurumShell::rootH * 2);
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) DurumShell::rootW / DurumShell::rootH);
-    setSize ((int) (DurumShell::rootW * 0.9), (int) (DurumShell::rootH * 0.9));
+    setSize ((int) (DurumShell::rootW * 0.85), (int) (DurumShell::rootH * 0.85));
     startTimerHz (60);
 }
 
@@ -218,8 +215,8 @@ void DurumLabsEditor::resized()
     root.setBounds (0, 0, DurumShell::rootW, DurumShell::rootH);
     root.setTransform (juce::AffineTransform::scale ((float) getWidth() / DurumShell::rootW, (float) getHeight() / DurumShell::rootH));
     shell.setBounds (0, 0, DurumShell::rootW, DurumShell::rootH);
-    keyboard.setBounds (30, DurumShell::rootH - 104, DurumShell::rootW - 60, 96);
-    panel.setBounds (shell.panelRect());
+    keyboard.setBounds (30, DurumShell::rootH - 102, DurumShell::rootW - 60, 94);
+    panel.setBounds (tab >= 0 ? DurumShell::openUiRect() : DurumShell::closedUiRect());
 }
 
 void DurumLabsEditor::applySkin (const juce::String& id)
@@ -240,7 +237,8 @@ void DurumLabsEditor::showSettings()
     juce::PopupMenu m;
     m.addSectionHeader ("Skin");
     const auto cur = proc.apvts.state.getProperty ("skin").toString();
-    for (int i = 0; i < (int) skins().size(); ++i) m.addItem (i + 1, skins()[(size_t) i].label, true, skins()[(size_t) i].id == cur);
+    for (int i = 0; i < (int) skins().size(); ++i)
+        m.addItem (i + 1, skins()[(size_t) i].label + (i == 0 ? juce::String() : juce::String (" (teinte provisoire)")), true, skins()[(size_t) i].id == cur);
     m.addSeparator();
     m.addItem (100, "Le durum vibre quand on joue", true, (bool) proc.apvts.state.getProperty ("hit", true));
     m.addItem (101, juce::String::fromUTF8 ("Fumée sur le Synthé Proute"), true, (bool) proc.apvts.state.getProperty ("smoke", true));
@@ -258,10 +256,10 @@ void DurumLabsEditor::openTab (int t)
     tab = t;
     if (wasOpen != willOpen)
     {
-        openTarget = willOpen ? 1.0f : 0.0f;
-        anim = 0;
+        PT = willOpen ? 4.0f : 0.0f;
         panel.setContentAlpha (0.0f);
         panel.setOpenLayout (willOpen);
+        panel.setBounds (willOpen ? DurumShell::openUiRect() : DurumShell::closedUiRect());
     }
     panel.setTab (t);
 }
@@ -269,25 +267,23 @@ void DurumLabsEditor::openTab (int t)
 void DurumLabsEditor::timerCallback()
 {
     const float dt = 1.0f / 60.0f;
-    // animation de déroulé (0,75 s, ease in-out)
-    if (anim < 1.0f)
+    if (P != PT)
     {
-        anim = juce::jmin (1.0f, anim + dt / 0.75f);
-        const float e = anim < 0.5f ? 4 * anim * anim * anim : 1 - std::pow (-2 * anim + 2, 3.0f) / 2;
-        open = openTarget > 0.5f ? e : 1.0f - e;
-        panel.setBounds (shell.panelRect());
-        panel.setContentAlpha (juce::jlimit (0.0f, 1.0f, (anim - 0.55f) / 0.45f));
+        const float sp = 4.0f / 0.8f * dt;
+        P = PT > P ? juce::jmin (PT, P + sp) : juce::jmax (PT, P - sp);
     }
+    // contenu visible seulement quand le durum est fermé ou totalement ouvert
+    panel.setContentAlpha (PT > 0 ? juce::jlimit (0.0f, 1.0f, (P - 3.3f) / 0.7f) : juce::jlimit (0.0f, 1.0f, 1.0f - P / 0.8f));
+    panel.setVisible (PT > 0 ? P > 3.3f : P < 0.8f);
 
-    // respiration + réaction aux notes
     breathPh += dt / 4.5f; if (breathPh > 1) breathPh -= 1;
     const int nc = proc.noteCounter.load();
-    if (nc != lastNotes) { lastNotes = nc; if ((bool) proc.apvts.state.getProperty ("hit", true)) hit = 0.012f; }
+    if (nc != lastNotes) { lastNotes = nc; if ((bool) proc.apvts.state.getProperty ("hit", true)) hit = 0.008f; }
     hit *= 0.85f;
     const int pc = proc.proutCounter.load();
     if (pc != lastProut) { lastProut = pc; if ((bool) proc.apvts.state.getProperty ("smoke", true)) shell.addSmoke(); }
     shell.tickSmoke (dt);
-    shell.setAnim (open, anim < 1.0f ? anim : -1.0f, 0.003f * (1 - std::cos (juce::MathConstants<float>::twoPi * breathPh)), hit);
+    shell.setAnim (P, 0.0025f * (1 - std::cos (juce::MathConstants<float>::twoPi * breathPh)), hit);
 
     panel.bar.setMidiState (proc.midiLearn.load(), proc.lastLearned.load());
     panel.refresh();

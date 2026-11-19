@@ -52,13 +52,13 @@ int main (int argc, char** argv)
 
     // Captures du GUI
     std::unique_ptr<DurumLabsEditor> ed (dynamic_cast<DurumLabsEditor*> (p.createEditor()));
-    ed->setSize (820, 870);
+    ed->setSize (820, 900);
     const char* tabs[] { "ferme", "sauce", "viande", "fluidite" };
     for (auto& sk : durum::skins())
     {
         p.apvts.state.setProperty ("skin", sk.id, nullptr);
         ed.reset (dynamic_cast<DurumLabsEditor*> (p.createEditor()));
-        ed->setSize (820, 870);
+        ed->setSize (820, 900);
         for (int t = -1; t < 3; ++t)
         {
             ed->openTab (t); ed->finishAnimation();

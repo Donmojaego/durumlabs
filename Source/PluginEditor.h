@@ -28,9 +28,8 @@ private:
     DurumLabsProcessor& proc;
     bool openLayout = false; int tab = -1;
     juce::ComboBox instrument, preset;
-    juce::TextButton iPrev { juce::String::fromUTF8 ("◀") }, iNext { juce::String::fromUTF8 ("▶") },
-                     pPrev { juce::String::fromUTF8 ("◀") }, pNext { juce::String::fromUTF8 ("▶") },
-                     back { juce::String::fromUTF8 ("Replier") };
+    juce::ArrowButton iPrev { "prev", 0.5f, juce::Colour (0xffE7B04C) }, iNext { "next", 0.0f, juce::Colour (0xffE7B04C) },
+                      pPrev { "pprev", 0.5f, juce::Colour (0xffE7B04C) }, pNext { "pnext", 0.0f, juce::Colour (0xffE7B04C) };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> instAtt;
     TabButton tabs[3] { { "SAUCE", 0 }, { "VIANDE", 1 }, { juce::String::fromUTF8 ("FLUIDITÉ"), 2 } };
     SaucePanel sauce; ViandePanel viande; FluiditePanel fluid;
@@ -48,7 +47,7 @@ public:
     void resized() override;
 
     void openTab (int tab);          // public pour les tests
-    void finishAnimation() { while (anim < 1.0f) timerCallback(); }
+    void finishAnimation() { for (int i = 0; i < 200 && P != PT; ++i) timerCallback(); timerCallback(); }
 
 private:
     void timerCallback() override;
@@ -63,7 +62,7 @@ private:
     juce::MidiKeyboardComponent keyboard;
 
     int tab = -1;
-    float open = 0, openTarget = 0, anim = 1, breathPh = 0, hit = 0;
+    float P = 0, PT = 0, breathPh = 0, hit = 0;
     int lastNotes = 0, lastProut = 0;
     juce::TooltipWindow tooltips { this };
 

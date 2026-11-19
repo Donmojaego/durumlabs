@@ -27,6 +27,11 @@ inline const juce::StringArray& sauceLabels()
                                        juce::String::fromUTF8 ("Brésilienne"), juce::String::fromUTF8 ("Samouraï") };
     return s;
 }
+inline const juce::StringArray& sauceLabelsUpper()
+{
+    static const juce::StringArray s { "AUCUNE", "MAYONNAISE", "KETCHUP", juce::String::fromUTF8 ("BRÉSILIENNE"), juce::String::fromUTF8 ("SAMOURAÏ") };
+    return s;
+}
 inline const juce::StringArray& sauceRoles()
 {
     static const juce::StringArray s { "", "Pad", "Basse", "Pluck", juce::String::fromUTF8 ("Synthé") };

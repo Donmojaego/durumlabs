@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <map>
+#include "Assets.h"
 
 namespace durum
 {
@@ -79,17 +80,18 @@ public:
     }
     const Skin& getSkin() const { return skin; }
 
-    juce::Font getComboBoxFont (juce::ComboBox&) override { return juce::FontOptions (14.0f, juce::Font::bold); }
+    juce::Font getComboBoxFont (juce::ComboBox&) override { return juce::FontOptions (13.5f, juce::Font::bold); }
     juce::Font getPopupMenuFont() override { return juce::FontOptions (14.0f); }
 
     void drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox&) override
     {
         auto r = juce::Rectangle<float> (0, 0, (float) w, (float) h).reduced (0.5f);
-        g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillRoundedRectangle (r, 10);
-        g.setColour (skin.metal.withAlpha (0.6f)); g.drawRoundedRectangle (r, 10, 1);
-        juce::Path p; float cx = (float) w - 16, cy = (float) h * 0.5f;
-        p.addTriangle (cx - 5, cy - 3, cx + 5, cy - 3, cx, cy + 4);
-        g.setColour (skin.accent); g.fillPath (p);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xc0140404), 0, 0, juce::Colour (0xc0280a08), 0, (float) h, false));
+        g.fillRoundedRectangle (r, 9);
+        g.setColour (juce::Colour (0x99E7B04C)); g.drawRoundedRectangle (r, 9, 1);
+        juce::Path p; float cx = (float) w - 14, cy = (float) h * 0.5f;
+        p.addTriangle (cx - 4, cy - 3, cx + 4, cy - 3, cx, cy + 3);
+        g.setColour (juce::Colour (0xffE7B04C)); g.fillPath (p);
     }
     void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override
     {
@@ -102,50 +104,49 @@ public:
     {
         const bool onLight = s.getProperties()["light"];
         float cy = (float) y + (float) h * 0.5f;
-        g.setColour (onLight ? juce::Colours::black.withAlpha (0.18f) : juce::Colours::white.withAlpha (0.12f));
-        g.fillRoundedRectangle ((float) x, cy - 3, (float) w, 6, 3);
-        g.setColour (onLight ? skin.panel : skin.accent);
-        g.fillRoundedRectangle ((float) x, cy - 3, pos - (float) x, 6, 3);
-        g.setColour (onLight ? skin.accent : skin.metal);
+        g.setColour (onLight ? juce::Colour (0x334a1a0c) : juce::Colours::black.withAlpha (0.45f));
+        g.fillRoundedRectangle ((float) x, cy - 2.5f, (float) w, 5, 2.5f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff8a3a12), (float) x, cy, juce::Colour (0xfff0c060), pos, cy, false));
+        g.fillRoundedRectangle ((float) x, cy - 2.5f, juce::jmax (0.0f, pos - (float) x), 5, 2.5f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffffe2a0), pos - 3, cy - 3, juce::Colour (0xffa0602a), pos + 6, cy + 6, true));
         g.fillEllipse (pos - 7, cy - 7, 14, 14);
-        g.setColour (juce::Colours::white.withAlpha (0.6f)); g.drawEllipse (pos - 7, cy - 7, 14, 14, 1.5f);
+        g.setColour (juce::Colour (0xff4a1a0c)); g.drawEllipse (pos - 7, cy - 7, 14, 14, 1.2f);
     }
 
-    // Les "gouttes" de la section Fluidité
+    // Les "gouttes" de la section Fluidité : anneau + image de goutte qui se remplit
     void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float a0, float a1, juce::Slider& s) override
     {
         auto r = juce::Rectangle<float> ((float) x, (float) y, (float) w, (float) h);
-        auto c = r.getCentre(); float R = juce::jmin (r.getWidth(), r.getHeight()) * 0.45f;
-        juce::Colour drop = s.findColour (juce::Slider::rotarySliderFillColourId);
+        auto c = r.getCentre(); const float R = juce::jmin (r.getWidth(), r.getHeight()) * 0.45f;
+        const int idx = juce::jlimit (0, 2, (int) s.getProperties()["drop"]);
+        static const juce::uint32 fill[] { 0xffdfe9f2, 0xfff2b84e, 0xffd2622c };
         juce::Path bg; bg.addCentredArc (c.x, c.y, R, R, 0, a0, a1, true);
-        g.setColour (juce::Colours::white.withAlpha (0.12f)); g.strokePath (bg, juce::PathStrokeType (5, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        float ang = a0 + pos * (a1 - a0);
-        if (pos > 0.001f)
+        g.setColour (juce::Colours::black.withAlpha (0.45f)); g.strokePath (bg, juce::PathStrokeType (7, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour (juce::Colour (0x40E7B04C)); g.strokePath (bg, juce::PathStrokeType (2, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        const float ang = a0 + pos * (a1 - a0);
+        if (pos > 0.002f)
         {
             juce::Path arc; arc.addCentredArc (c.x, c.y, R, R, 0, a0, ang, true);
-            g.setColour (skin.accent); g.strokePath (arc, juce::PathStrokeType (5, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff8a3a12), c.x - R, c.y + R, juce::Colour (0xfff0c060), c.x + R, c.y - R, false));
+            g.strokePath (arc, juce::PathStrokeType (5, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
-        g.setColour (skin.metal);
-        g.fillEllipse (c.x + R * std::sin (ang) - 6, c.y - R * std::cos (ang) - 6, 12, 12);
+        const float kx = c.x + R * std::sin (ang), ky = c.y - R * std::cos (ang);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffffe2a0), kx - 3, ky - 3, juce::Colour (0xffa0602a), kx + 7, ky + 7, true));
+        g.fillEllipse (kx - 7, ky - 7, 14, 14);
+        g.setColour (juce::Colour (0xff4a1a0c)); g.drawEllipse (kx - 7, ky - 7, 14, 14, 1.2f);
 
-        // goutte
-        float dw = R * 0.95f, dh = R * 1.35f;
-        juce::Path d;
-        float top = c.y - dh * 0.55f, bot = c.y + dh * 0.45f;
-        d.startNewSubPath (c.x, top);
-        d.cubicTo (c.x + dw * 0.25f, top + dh * 0.3f, c.x + dw * 0.5f, c.y, c.x + dw * 0.5f, c.y + dh * 0.12f);
-        d.cubicTo (c.x + dw * 0.5f, bot, c.x - dw * 0.5f, bot, c.x - dw * 0.5f, c.y + dh * 0.12f);
-        d.cubicTo (c.x - dw * 0.5f, c.y, c.x - dw * 0.25f, top + dh * 0.3f, c.x, top);
-        d.closeSubPath();
-        g.setColour (juce::Colours::white.withAlpha (0.07f)); g.fillPath (d);
-        {
+        const auto& img = Assets::forSkin (skin.id).drops[(size_t) idx];
+        const float dh = R * 1.15f, dw = dh * 200.0f / 260.0f;
+        juce::Rectangle<float> dr (c.x - dw * 0.5f, c.y - dh * 0.55f, dw, dh);
+        g.setOpacity (1.0f);
+        g.drawImage (img, dr);
+        {   // niveau de remplissage, découpé par la forme de la goutte
             juce::Graphics::ScopedSaveState ss (g);
-            g.reduceClipRegion (d);
-            float lvl = bot - (bot - top) * (0.05f + pos * 0.9f);
-            g.setColour (drop.withAlpha (0.8f)); g.fillRect (c.x - dw, lvl, dw * 2, bot - lvl + 2);
+            g.reduceClipRegion (img, juce::AffineTransform::scale (dw / (float) img.getWidth(), dh / (float) img.getHeight()).translated (dr.getX(), dr.getY()));
+            const float lvl = dr.getBottom() - dr.getHeight() * pos;
+            g.setColour (juce::Colour (fill[idx]).withAlpha (0.5f));
+            g.fillRect (dr.getX(), lvl, dr.getWidth(), dr.getBottom() - lvl);
         }
-        g.setColour (drop); g.strokePath (d, juce::PathStrokeType (2));
-        g.setColour (juce::Colours::white.withAlpha (0.45f)); g.fillEllipse (c.x - dw * 0.22f, c.y - dh * 0.05f, dw * 0.12f, dh * 0.2f);
     }
 
     void drawPopupMenuBackground (juce::Graphics& g, int w, int h) override

@@ -32,7 +32,11 @@ juce_add_plugin(DurumLabs
     COPY_PLUGIN_AFTER_BUILD FALSE
     FORMATS VST3 AU Standalone)
 
+file(GLOB DURUM_ASSETS ${CMAKE_CURRENT_SOURCE_DIR}/assets/or_epice/*.png)
+juce_add_binary_data(DurumAssets SOURCES ${DURUM_ASSETS})
+
 target_sources(DurumLabs PRIVATE
+    Source/gui/Assets.cpp
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
     Source/dsp/Instruments.cpp
@@ -52,16 +56,16 @@ if(MSVC)
 endif()
 
 target_link_libraries(DurumLabs
-    PRIVATE juce::juce_audio_utils juce::juce_dsp
+    PRIVATE juce::juce_audio_utils juce::juce_dsp DurumAssets
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 
 # Tests hors-ligne (rendu audio de tous les presets + captures du GUI)
 option(DURUM_TESTS "Construire l'outil de test" OFF)
 if(DURUM_TESTS)
     juce_add_console_app(DurumTests PRODUCT_NAME "DurumTests")
-    target_sources(DurumTests PRIVATE tests/TestMain.cpp
+    target_sources(DurumTests PRIVATE tests/TestMain.cpp Source/gui/Assets.cpp
         Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/dsp/Instruments.cpp Source/gui/Panels.cpp Source/gui/DurumShell.cpp)
     target_include_directories(DurumTests PRIVATE Source)
     target_compile_definitions(DurumTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="Durum Labs" JucePlugin_IsSynth=1)
-    target_link_libraries(DurumTests PRIVATE juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+    target_link_libraries(DurumTests PRIVATE juce::juce_audio_utils juce::juce_dsp DurumAssets PUBLIC juce::juce_recommended_config_flags)
 endif()

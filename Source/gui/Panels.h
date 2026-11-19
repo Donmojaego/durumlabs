@@ -121,10 +121,11 @@ public:
     void setPresetName (const juce::String& n) { presetName = n; repaint(); }
     void setMidiState (bool learning, int lastCC);
     std::function<void (int)> onPresetStep;
-    std::function<void()> onSettings;
+    std::function<void()> onSettings, onBack;
 private:
     DurumLabsProcessor& proc;
-    juce::TextButton prev { juce::String::fromUTF8 ("◀") }, next { juce::String::fromUTF8 ("▶") }, midi { "MIDI" }, gear { juce::String::fromUTF8 ("Skins") };
+    juce::TextButton back { "Replier" }, midi { "MIDI" }, gear { juce::String::fromUTF8 ("Skins") };
+    juce::ArrowButton prev { "prev", 0.5f, juce::Colour (0xff4a1a0c) }, next { "next", 0.0f, juce::Colour (0xff4a1a0c) };
     juce::Slider volume;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> volA;
     juce::String presetName, midiText;
