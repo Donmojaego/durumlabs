@@ -28,33 +28,56 @@ jobs:
         with: { name: captures-gui, path: captures }
 
   windows:
-    name: Windows VST3
+    name: Windows (installeur)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        shell: pwsh
+        run: |
+          $m = Select-String -Path CMakeLists.txt -Pattern 'project\(DURUM_LABS VERSION ([0-9.]+)\)'
+          "version=$($m.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
       - name: Build
         run: |
           cmake -B build -A x64
           cmake --build build --config Release --target DurumLabs_VST3 DurumLabs_Standalone
-      - name: pluginval
+      - name: Installeur (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Q "/DAppVersion=${{ steps.v.outputs.version }}" installer\windows\DurumLabs.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem dist
+      - name: Test d'installation réelle
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist\Installer-DurumLabs-*.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /COMPONENTS="vst3,app" /LOG=install.log' -Wait -PassThru
+          Write-Host "installeur : code $($p.ExitCode)"
+          $vst = "$env:CommonProgramFiles\VST3\Durum Labs.vst3\Contents\x86_64-win\Durum Labs.vst3"
+          if (-not (Test-Path $vst)) { Get-Content install.log -Tail 30; Write-Error "VST3 absent de Common Files\VST3"; exit 1 }
+          Write-Host "OK : $vst"
+          if (-not (Test-Path "${env:ProgramFiles}\Room Labs Audio\Durum Labs\Durum Labs.exe")) { Write-Error "application autonome absente"; exit 1 }
+      - name: pluginval (sur le plugin installé)
         shell: pwsh
         run: |
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv
-          $p = Start-Process -FilePath ".\pv\pluginval.exe" -ArgumentList '--strictness-level 5 --skip-gui-tests --output-dir pvlogs --validate "build\DurumLabs_artefacts\Release\VST3\Durum Labs.vst3"' -Wait -PassThru -NoNewWindow
-          Get-ChildItem pvlogs -ErrorAction SilentlyContinue | Get-Content -ErrorAction SilentlyContinue | Select-Object -Last 5
+          $p = Start-Process -FilePath ".\pv\pluginval.exe" -ArgumentList ('--strictness-level 5 --skip-gui-tests --output-dir pvlogs --validate "' + $env:CommonProgramFiles + '\VST3\Durum Labs.vst3"') -Wait -PassThru -NoNewWindow
           Write-Host "pluginval exit code: $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { exit 1 }
-      - name: Paquet
+      - name: Test de désinstallation
         shell: pwsh
         run: |
-          New-Item -ItemType Directory dist | Out-Null
-          Copy-Item -Recurse "build\DurumLabs_artefacts\Release\VST3\Durum Labs.vst3" dist\
-          Copy-Item "build\DurumLabs_artefacts\Release\Standalone\Durum Labs.exe" dist\
-          Copy-Item docs\INSTALL_WINDOWS.txt dist\
-          Compress-Archive -Path dist\* -DestinationPath DurumLabs-Windows.zip
+          $u = Get-ChildItem "${env:ProgramFiles}\Room Labs Audio\Durum Labs\unins*.exe" | Select-Object -First 1
+          Start-Process -FilePath $u.FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
+          Start-Sleep 3
+          if (Test-Path "$env:CommonProgramFiles\VST3\Durum Labs.vst3") { Write-Error "le VST3 est resté après désinstallation"; exit 1 }
+          Write-Host "Désinstallation propre"
       - uses: actions/upload-artifact@v4
-        with: { name: DurumLabs-Windows, path: DurumLabs-Windows.zip }
+        with: { name: DurumLabs-Windows, path: dist/Installer-DurumLabs-*.exe }
 
   macos:
     name: macOS AU + VST3 (universel)
@@ -80,7 +103,7 @@ jobs:
           cp -R "$A/VST3/Durum Labs.vst3" root/Library/Audio/Plug-Ins/VST3/
           cp -R "$A/Standalone/Durum Labs.app" root/Applications/
           codesign --force --deep -s - "root/Library/Audio/Plug-Ins/Components/Durum Labs.component" "root/Library/Audio/Plug-Ins/VST3/Durum Labs.vst3" "root/Applications/Durum Labs.app"
-          pkgbuild --root root --identifier fr.7throomacademy.durumlabs --version 0.1.0 --install-location / dmg/DurumLabs.pkg
+          pkgbuild --root root --identifier fr.7throomacademy.durumlabs --version $(sed -nE 's/project\(DURUM_LABS VERSION ([0-9.]+)\)/\1/p' CMakeLists.txt) --install-location / dmg/DurumLabs.pkg
           cp docs/INSTALL_MAC.txt dmg/
           hdiutil create -volname "Durum Labs" -srcfolder dmg -ov -format UDZO DurumLabs-macOS.dmg
       - uses: actions/upload-artifact@v4
@@ -92,19 +115,26 @@ jobs:
     needs: [tests, windows, macos]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "version=$(sed -nE 's/project\(DURUM_LABS VERSION ([0-9.]+)\)/\1/p' CMakeLists.txt)" >> $GITHUB_OUTPUT
       - uses: actions/download-artifact@v4
         with: { path: out }
+      - run: mv out/DurumLabs-macOS/DurumLabs-macOS.dmg "out/Installer-DurumLabs-${{ steps.v.outputs.version }}-macOS.dmg"
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v0.2.{0}', github.run_number) }}
-          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('Durum Labs 0.2 (build {0})', github.run_number) }}
+          tag_name: v${{ steps.v.outputs.version }}
+          name: Durum Labs ${{ steps.v.outputs.version }}
           target_commitish: ${{ github.sha }}
           make_latest: true
           body: |
-            Installeurs Durum Labs by Room Labs.
-            - Windows : DurumLabs-Windows.zip (VST3 + application autonome). Copie "Durum Labs.vst3" dans C:\Program Files\Common Files\VST3\
-            - macOS 11+ : DurumLabs-macOS.dmg (AU + VST3 + app). Clic droit > Ouvrir sur le .pkg.
-            Validé par pluginval (niveau 5) sur Windows et auval sur Mac.
+            **Windows** : télécharge `Installer-DurumLabs-${{ steps.v.outputs.version }}.exe`, double-clique, accepte la fenêtre Windows (« Oui ») et suis l'assistant.
+            L'installeur place lui-même le VST3 dans `C:\Program Files\Common Files\VST3` (aucune copie à faire), ajoute l'application autonome, un raccourci dans le menu Démarrer et un désinstalleur.
+            Ensuite dans FL Studio : Options > Manage plugins > Find installed plugins.
+
+            **Mac (11+, Apple Silicon et Intel)** : `Installer-DurumLabs-${{ steps.v.outputs.version }}-macOS.dmg` → clic droit > Ouvrir sur le .pkg.
+
+            Vérifié par la compilation : installation silencieuse réelle, VST3 trouvé au bon endroit, pluginval niveau 5 sur le plugin installé, désinstallation propre (Windows) ; auval (Mac).
           files: |
-            out/DurumLabs-Windows/DurumLabs-Windows.zip
-            out/DurumLabs-macOS/DurumLabs-macOS.dmg
+            out/DurumLabs-Windows/Installer-DurumLabs-*.exe
+            out/Installer-DurumLabs-*-macOS.dmg

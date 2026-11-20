@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
-project(DURUM_LABS VERSION 0.1.0)
+project(DURUM_LABS VERSION 0.3.0)
+
+# Windows : runtime C++ intégré (pas besoin d'installer Visual C++ Redistributable)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -37,6 +40,7 @@ juce_add_plugin(DurumLabs
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
     COPY_PLUGIN_AFTER_BUILD FALSE
     VST3_AUTO_MANIFEST ${DURUM_MANIFEST}
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/installer/icon256.png"
     FORMATS VST3 AU Standalone)
 
 file(GLOB DURUM_ASSETS ${CMAKE_CURRENT_SOURCE_DIR}/assets/or_epice/*.png)
