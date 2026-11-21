@@ -3,6 +3,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "Presets.h"
+#include "gui/SkinPicker.h"
 
 int main (int argc, char** argv)
 {
@@ -62,12 +63,36 @@ int main (int argc, char** argv)
         for (int t = -1; t < 3; ++t)
         {
             ed->openTab (t); ed->finishAnimation();
+            if (t == 1) { auto mid = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f); juce::ignoreUnused (mid); }
             auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
             juce::File f = outDir.getChildFile (sk.id + "_" + tabs[t + 1] + ".png");
             f.deleteFile();
             juce::FileOutputStream os (f);
             juce::PNGImageFormat().writeImageToStream (img, os);
         }
+    }
+    {   // étapes du déroulé + clavier caché (skin Or épicé)
+        p.apvts.state.setProperty ("skin", "gold_spice", nullptr);
+        ed.reset (dynamic_cast<DurumLabsEditor*> (p.createEditor()));
+        ed->setSize (820, 900);
+        ed->openTab (0);
+        const float steps[] { 0.6f, 1.4f, 2.0f, 2.6f, 3.3f };
+        for (int k = 0; k < 5; ++k)
+        {
+            ed->setAnimForTest (steps[k], k == 4);
+            auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
+            juce::File f = outDir.getChildFile ("deroule_" + juce::String (k) + ".png"); f.deleteFile();
+            juce::FileOutputStream os (f); juce::PNGImageFormat().writeImageToStream (img, os);
+        }
+        p.apvts.state.setProperty ("kbdHidden", false, nullptr);
+    }
+    {   // sélecteur de skin
+        durum::DurumLAF laf; durum::SkinPicker sp ("electronic_night", true, true); sp.setLookAndFeel (&laf);
+        juce::Image img (juce::Image::ARGB, sp.getWidth(), sp.getHeight(), true);
+        { juce::Graphics g (img); g.fillAll (juce::Colour (0xff2a0a0b)); sp.paintEntireComponent (g, true); }
+        juce::File f = outDir.getChildFile ("skin_picker.png"); f.deleteFile();
+        juce::FileOutputStream os (f); juce::PNGImageFormat().writeImageToStream (img, os);
+        sp.setLookAndFeel (nullptr);
     }
     ed.reset();
     std::cout << (failures ? "ECHEC: " + juce::String (failures) + " preset(s)" : juce::String ("Tous les presets sonnent.")) << std::endl;

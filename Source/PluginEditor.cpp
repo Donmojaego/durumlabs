@@ -185,7 +185,7 @@ void ControlPanel::resized()
 static int liveEditors = 0;
 
 DurumLabsEditor::DurumLabsEditor (DurumLabsProcessor& p)
-    : AudioProcessorEditor (p), proc (p), panel (p), keyboard (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard)
+    : AudioProcessorEditor (p), proc (p), panel (p), keyboard (p.keyboardState)
 {
     ++liveEditors;
     setLookAndFeel (&laf);
@@ -193,9 +193,21 @@ DurumLabsEditor::DurumLabsEditor (DurumLabsProcessor& p)
     root.addAndMakeVisible (shell);
     root.addAndMakeVisible (panel);
     root.addAndMakeVisible (keyboard);
-    keyboard.setAvailableRange (36, 96);
-    keyboard.setLowestVisibleKey (48);
-    keyboard.setKeyWidth (28);
+    root.addAndMakeVisible (kbdToggle);
+    kbdToggle.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff4a1214));
+    kbdToggle.setColour (juce::TextButton::textColourOffId, juce::Colour (0xffF8E6C4));
+    kbdToggle.setColour (juce::ComboBox::outlineColourId, juce::Colour (0xffb98a4b));
+    kbdToggle.onClick = [this]
+    {
+        const bool hidden = ! (bool) proc.apvts.state.getProperty ("kbdHidden", false);
+        proc.apvts.state.setProperty ("kbdHidden", hidden, nullptr);
+        kbdToggle.setButtonText (hidden ? juce::String::fromUTF8 ("Afficher le clavier ▲") : juce::String::fromUTF8 ("Clavier ▼"));
+    };
+    {
+        const bool hidden = (bool) proc.apvts.state.getProperty ("kbdHidden", false);
+        kbdPos = hidden ? 0.0f : 1.0f;
+        kbdToggle.setButtonText (hidden ? juce::String::fromUTF8 ("Afficher le clavier ▲") : juce::String::fromUTF8 ("Clavier ▼"));
+    }
 
     panel.onTab = [this] (int t) { openTab (tab == t ? -1 : t); };
     panel.onBack = [this] { openTab (-1); };
@@ -208,7 +220,6 @@ DurumLabsEditor::DurumLabsEditor (DurumLabsProcessor& p)
     setResizeLimits (DurumShell::rootW / 2, DurumShell::rootH / 2, DurumShell::rootW * 2, DurumShell::rootH * 2);
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) DurumShell::rootW / DurumShell::rootH);
     setSize ((int) (DurumShell::rootW * 0.85), (int) (DurumShell::rootH * 0.85));
-    startTimerHz (60);
 }
 
 DurumLabsEditor::~DurumLabsEditor()
@@ -224,8 +235,16 @@ void DurumLabsEditor::resized()
     root.setBounds (0, 0, DurumShell::rootW, DurumShell::rootH);
     root.setTransform (juce::AffineTransform::scale ((float) getWidth() / DurumShell::rootW, (float) getHeight() / DurumShell::rootH));
     shell.setBounds (0, 0, DurumShell::rootW, DurumShell::rootH);
-    keyboard.setBounds (30, DurumShell::rootH - 102, DurumShell::rootW - 60, 94);
+    layoutKeyboard();
     panel.setBounds (tab >= 0 ? DurumShell::openUiRect() : DurumShell::closedUiRect());
+}
+
+void DurumLabsEditor::layoutKeyboard()
+{
+    const int h = 118, y = DurumShell::rootH - (int) std::round ((float) (h + 2) * kbdPos);
+    keyboard.setBounds (24, y, DurumShell::rootW - 48, h);
+    keyboard.setVisible (kbdPos > 0.001f);
+    kbdToggle.setBounds (DurumShell::rootW - 40 - 170, y - 30, 170, 24);
 }
 
 void DurumLabsEditor::applySkin (const juce::String& id)
@@ -234,8 +253,6 @@ void DurumLabsEditor::applySkin (const juce::String& id)
     laf.setSkin (k);
     shell.setSkin (k);
     proc.apvts.state.setProperty ("skin", k.id, nullptr);
-    keyboard.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, k.accent.withAlpha (0.8f));
-    keyboard.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, k.accent.withAlpha (0.25f));
     root.sendLookAndFeelChange();
     panel.resized();
     root.repaint();
@@ -243,20 +260,13 @@ void DurumLabsEditor::applySkin (const juce::String& id)
 
 void DurumLabsEditor::showSettings()
 {
-    juce::PopupMenu m;
-    m.addSectionHeader ("Skin");
-    const auto cur = proc.apvts.state.getProperty ("skin").toString();
-    for (int i = 0; i < (int) skins().size(); ++i)
-        m.addItem (i + 1, skins()[(size_t) i].label + (i == 0 ? juce::String() : juce::String (" (teinte provisoire)")), true, skins()[(size_t) i].id == cur);
-    m.addSeparator();
-    m.addItem (100, "Le durum vibre quand on joue", true, (bool) proc.apvts.state.getProperty ("hit", true));
-    m.addItem (101, juce::String::fromUTF8 ("Fumée sur le Synthé Proute"), true, (bool) proc.apvts.state.getProperty ("smoke", true));
-    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&panel.bar), [this] (int r)
-    {
-        if (r >= 1 && r <= (int) skins().size()) applySkin (skins()[(size_t) r - 1].id);
-        if (r == 100) proc.apvts.state.setProperty ("hit", ! (bool) proc.apvts.state.getProperty ("hit", true), nullptr);
-        if (r == 101) proc.apvts.state.setProperty ("smoke", ! (bool) proc.apvts.state.getProperty ("smoke", true), nullptr);
-    });
+    auto picker = std::make_unique<SkinPicker> (proc.apvts.state.getProperty ("skin", "gold_spice").toString(),
+                                                (bool) proc.apvts.state.getProperty ("hit", true), (bool) proc.apvts.state.getProperty ("smoke", true));
+    picker->onSkin = [this] (const juce::String& id) { applySkin (id); };
+    picker->onHit = [this] (bool b) { proc.apvts.state.setProperty ("hit", b, nullptr); };
+    picker->onSmoke = [this] (bool b) { proc.apvts.state.setProperty ("smoke", b, nullptr); };
+    auto target = getLocalArea (&panel.bar, panel.bar.getLocalBounds().removeFromRight (64));
+    juce::CallOutBox::launchAsynchronously (std::move (picker), target, this);
 }
 
 void DurumLabsEditor::openTab (int t)
@@ -273,22 +283,31 @@ void DurumLabsEditor::openTab (int t)
     panel.setTab (t);
 }
 
-void DurumLabsEditor::timerCallback()
+void DurumLabsEditor::tick (float dt)
 {
-    const float dt = 1.0f / 60.0f;
     if (P != PT)
     {
-        const float sp = 4.0f / 0.8f * dt;
+        const float sp = 4.0f / 1.0f * dt;
         P = PT > P ? juce::jmin (PT, P + sp) : juce::jmax (PT, P - sp);
     }
     // contenu visible seulement quand le durum est fermé ou totalement ouvert
-    panel.setContentAlpha (PT > 0 ? juce::jlimit (0.0f, 1.0f, (P - 3.3f) / 0.7f) : juce::jlimit (0.0f, 1.0f, 1.0f - P / 0.8f));
-    panel.setVisible (PT > 0 ? P > 3.3f : P < 0.8f);
+    const float t4 = P / 4.0f, u = t4 < 0.5f ? 4 * t4 * t4 * t4 : 1 - std::pow (-2 * t4 + 2, 3.0f) / 2;
+    panel.setContentAlpha (PT > 0 ? juce::jlimit (0.0f, 1.0f, (u - 0.86f) / 0.14f) : juce::jlimit (0.0f, 1.0f, 1.0f - u / 0.18f));
+    panel.setVisible (PT > 0 ? u > 0.86f : u < 0.18f);
+    {
+        const float target = (bool) proc.apvts.state.getProperty ("kbdHidden", false) ? 0.0f : 1.0f;
+        if (std::abs (kbdPos - target) > 0.001f)
+        {
+            kbdPos += (target - kbdPos) * juce::jmin (1.0f, dt * 13.0f);
+            if (std::abs (kbdPos - target) < 0.002f) kbdPos = target;
+            layoutKeyboard();
+        }
+    }
 
     breathPh += dt / 4.5f; if (breathPh > 1) breathPh -= 1;
     const int nc = proc.noteCounter.load();
     if (nc != lastNotes) { lastNotes = nc; if ((bool) proc.apvts.state.getProperty ("hit", true)) hit = 0.008f; }
-    hit *= 0.85f;
+    hit *= std::pow (0.85f, dt * 60.0f);
     const int pc = proc.proutCounter.load();
     if (pc != lastProut) { lastProut = pc; if ((bool) proc.apvts.state.getProperty ("smoke", true)) shell.addSmoke(); }
     shell.tickSmoke (dt);

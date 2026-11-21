@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(DURUM_LABS VERSION 0.3.0)
+project(DURUM_LABS VERSION 0.4.0)
 
 # Windows : runtime C++ intégré (pas besoin d'installer Visual C++ Redistributable)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")

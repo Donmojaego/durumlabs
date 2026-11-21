@@ -3,6 +3,8 @@
 #include "gui/Skins.h"
 #include "gui/DurumShell.h"
 #include "gui/Panels.h"
+#include "gui/Keyboard.h"
+#include "gui/SkinPicker.h"
 
 namespace durum
 {
@@ -47,10 +49,13 @@ public:
     void resized() override;
 
     void openTab (int tab);          // public pour les tests
+    void setAnimForTest (float p, bool kbdHidden) { P = PT = p; proc.apvts.state.setProperty ("kbdHidden", kbdHidden, nullptr); kbdPos = kbdHidden ? 0.0f : 1.0f; layoutKeyboard(); timerCallback(); }
     void finishAnimation() { for (int i = 0; i < 200 && P != PT; ++i) timerCallback(); timerCallback(); }
 
 private:
-    void timerCallback() override;
+    void timerCallback() override { tick (1.0f / 60.0f); }
+    void tick (float dt);
+    double lastFrameMs = 0;
     void applySkin (const juce::String& id);
     void showSettings();
 
@@ -59,12 +64,22 @@ private:
     juce::Component root;
     durum::DurumShell shell;
     durum::ControlPanel panel;
-    juce::MidiKeyboardComponent keyboard;
+    durum::KeyboardDrawer keyboard;
+    juce::TextButton kbdToggle;
+    float kbdPos = 1.0f;          // 1 = clavier visible, 0 = caché
+    void layoutKeyboard();
 
     int tab = -1;
     float P = 0, PT = 0, breathPh = 0, hit = 0;
     int lastNotes = 0, lastProut = 0;
     juce::TooltipWindow tooltips { this };
+    juce::VBlankAttachment vblank { this, [this]
+    {
+        const double now = juce::Time::getMillisecondCounterHiRes();
+        const float dt = lastFrameMs > 0 ? (float) juce::jlimit (0.0, 0.05, (now - lastFrameMs) / 1000.0) : 1.0f / 60.0f;
+        lastFrameMs = now;
+        tick (dt);
+    } };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DurumLabsEditor)
 };

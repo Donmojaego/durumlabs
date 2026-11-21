@@ -136,29 +136,49 @@ button,select,input{font-family:inherit}
 .sep{width:1px;height:18px;background:currentColor;opacity:.25}
 
 /* clavier */
-.keysbox{position:absolute;left:30px;right:30px;bottom:8px;display:flex;align-items:stretch;gap:10px}
-.oct{display:flex;flex-direction:column;gap:5px;justify-content:center}
-.oct button{width:36px;height:26px;border-radius:8px;border:1px solid rgba(231,176,76,.5);background:rgba(20,4,4,.6);color:var(--ink);cursor:pointer}
-.oct span{font-size:11px;text-align:center;opacity:.7}
-.keys{position:relative;flex:1;height:92px;touch-action:none;user-select:none}
-.wk{position:absolute;top:0;height:92px;background:linear-gradient(180deg,#f7f1e6,#e3d7c3);border:1px solid #3b2a20;border-radius:0 0 7px 7px;display:flex;align-items:flex-end;justify-content:center;font-size:10px;color:#6b5848;padding-bottom:4px}
-.bk{position:absolute;top:0;height:56px;background:linear-gradient(180deg,#2b2220,#0d0a09);border-radius:0 0 5px 5px;z-index:2;border:1px solid #000}
-.wk.down{background:linear-gradient(180deg,#ffd9a0,#d99423)}
-.bk.down{background:#d99423}
+/* clavier : tiroir bordeaux et or, rétractable */
+.kbd{position:absolute;left:24px;right:24px;bottom:0;height:118px;display:flex;align-items:stretch;gap:10px;padding:12px 14px 12px;border-radius:18px 18px 0 0;
+  background:linear-gradient(180deg,#5a1a1c 0%,#3a0e10 55%,#2a090b 100%);border:1px solid #b98a4b;border-bottom:0;
+  box-shadow:0 -8px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,226,160,.35);transition:transform .45s cubic-bezier(.3,.7,.2,1);z-index:8}
+.kbd::before{content:"";position:absolute;left:18px;right:18px;top:4px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#e7b04c,transparent);opacity:.6}
+#stage.kbd-hidden .kbd{transform:translateY(124px)}
+.kbdToggle{position:absolute;right:40px;bottom:124px;z-index:9;display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid #b98a4b;
+  background:linear-gradient(180deg,#5a1a1c,#2a090b);color:#F8E6C4;font-size:11.5px;font-weight:700;letter-spacing:.06em;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.45);transition:bottom .45s cubic-bezier(.3,.7,.2,1)}
+.kbdToggle:hover{border-color:#e7b04c}
+.kbdToggle .chev{display:inline-block;transition:transform .3s}
+#stage.kbd-hidden .kbdToggle{bottom:10px}
+#stage.kbd-hidden .kbdToggle .chev{transform:rotate(180deg)}
+.oct{display:flex;flex-direction:column;gap:4px;justify-content:center;align-items:center}
+.oct button{width:34px;height:24px;border-radius:7px;border:1px solid #b98a4b;background:linear-gradient(180deg,#f0c97a,#b47a32);color:#3a0e10;font-weight:900;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 3px rgba(0,0,0,.4)}
+.oct button:active{transform:translateY(1px)}
+.oct span{font-size:10.5px;font-weight:700;color:#e7b04c;letter-spacing:.06em}
+.keys{position:relative;flex:1;height:94px;touch-action:none;user-select:none;border-radius:4px 4px 8px 8px;background:#120405;
+  box-shadow:inset 0 3px 0 #8f1f1f,inset 0 6px 10px rgba(0,0,0,.7);overflow:hidden;padding-top:5px}
+.wk{position:absolute;top:5px;height:89px;border-radius:0 0 6px 6px;display:flex;align-items:flex-end;justify-content:center;font-size:9.5px;font-weight:700;color:#9a7c5c;padding-bottom:8px;
+  background:linear-gradient(180deg,#e9dfcd 0%,#fffdf6 12%,#f6eee0 80%,#e6d7bd 100%);box-shadow:inset -1px 0 0 rgba(70,35,10,.28),inset 0 -6px 0 #d7c3a2,0 2px 2px rgba(0,0,0,.4);transition:transform .05s}
+.bk{position:absolute;top:5px;height:56px;border-radius:0 0 4px 4px;z-index:2;
+  background:linear-gradient(180deg,#0e0807 0%,#2c1f1c 70%,#3b2a26 88%,#140c0b 100%);box-shadow:inset 1px 0 0 rgba(255,255,255,.08),inset -1px 0 0 rgba(255,255,255,.05),0 3px 4px rgba(0,0,0,.6)}
+.bk::after{content:"";position:absolute;left:22%;right:22%;top:4px;height:38px;border-radius:2px;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0))}
+.wk.down{background:linear-gradient(180deg,#f2c57c 0%,#ffe2a6 20%,#e9a24a 100%);box-shadow:inset -1px 0 0 rgba(70,35,10,.3),inset 0 -3px 0 #c07a2a,0 0 14px rgba(240,170,70,.55);transform:translateY(1px);color:#5a2a0c}
+.bk.down{background:linear-gradient(180deg,#7a3a12,#e09a42);box-shadow:0 0 12px rgba(240,170,70,.6)}
 
 /* modale */
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
-.modal.on{display:flex}
-.card{background:#1d1012;border:1px solid #6b4a2a;border-radius:18px;padding:20px;max-width:520px;width:100%;color:#f3e6d3}
-.card h3{margin:0 0 4px;font-family:var(--font-display);font-size:22px;color:var(--gold)}
-.card p{margin:0 0 14px;opacity:.75;font-size:13px;line-height:1.5}
-.skins{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.skin{border:2px solid transparent;border-radius:14px;padding:10px;cursor:pointer;text-align:left;color:#fff;font-weight:700;font-size:13px;display:flex;flex-direction:column;gap:6px}
-.skin small{font-weight:400;opacity:.7;font-size:11px}
-.skin[aria-pressed="true"]{border-color:#fff}
-.sw{display:flex;gap:4px}.sw i{width:20px;height:20px;border-radius:50%;border:1px solid rgba(255,255,255,.3)}
-.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}
-.close{margin-top:10px;width:100%;padding:10px;border-radius:10px;border:0;background:#d99423;color:#1d1012;font-weight:800;cursor:pointer}
+/* sélecteur de skin : petite bulle, le durum reste visible */
+.modal{position:fixed;top:50px;right:14px;z-index:50;display:none;width:300px}
+.modal.on{display:block;animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+.card{position:relative;background:linear-gradient(180deg,rgba(64,18,20,.97),rgba(32,7,8,.97));border:1px solid #b98a4b;border-radius:14px;padding:12px 14px 10px;color:#F8E6C4;box-shadow:0 12px 30px rgba(0,0,0,.55)}
+.card::before{content:"";position:absolute;top:-7px;right:60px;width:12px;height:12px;background:#401214;border-left:1px solid #b98a4b;border-top:1px solid #b98a4b;transform:rotate(45deg)}
+.card h3{margin:0 0 8px;font-size:10.5px;letter-spacing:.16em;color:#E7B04C;font-family:var(--font-body)}
+.skins{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;padding-bottom:10px;border-bottom:1px solid rgba(231,176,76,.25)}
+.skin{background:none;border:0;padding:4px 0;cursor:pointer;color:rgba(248,230,196,.75);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:6px;line-height:1.15;text-align:center}
+.skin .dot{width:50px;height:50px;border-radius:50%;box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 0 0 1px rgba(0,0,0,.4);transition:transform .15s,box-shadow .15s}
+.skin:hover .dot{transform:translateY(-2px);box-shadow:0 4px 8px rgba(0,0,0,.5),0 0 0 2px rgba(231,176,76,.7)}
+.skin[aria-pressed="true"]{color:#F8E6C4;font-weight:700}
+.skin[aria-pressed="true"] .dot{box-shadow:0 0 0 2px #ffe2a0,0 0 14px rgba(231,176,76,.6)}
+.chk{display:flex;align-items:center;gap:8px;font-size:12px;margin:5px 0}
+.chk input{accent-color:#E7B04C}
+#glow{position:absolute;inset:0;pointer-events:none;transition:background .5s}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(0,0,0,.78);padding:8px 14px;border-radius:999px;font-size:12.5px;z-index:30;pointer-events:none;transition:opacity .4s}
 .smoke{position:absolute;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,rgba(170,190,120,.6),rgba(170,190,120,0) 70%);pointer-events:none;z-index:9;animation:puff 1.6s ease-out forwards}
 @keyframes puff{from{transform:translate(0,0) scale(.5);opacity:.9}to{transform:translate(var(--dx),-130px) scale(3);opacity:0}}
@@ -166,7 +186,7 @@ button,select,input{font-family:inherit}
 </head>
 <body>
 <div id="topbar">
-  <span class="ver">DURUM LABS · viewer v0.2 · skin Or épicé (calques)</span>
+  <span class="ver">DURUM LABS · viewer v0.4 · skin Or épicé (calques)</span>
   <span style="display:flex;gap:8px">
     <button class="tb-btn" id="soundBtn">🔊 Activer le son</button>
     <button class="tb-btn" id="skinBtn">Skins &amp; réglages</button>
@@ -175,13 +195,11 @@ button,select,input{font-family:inherit}
 
 <div id="viewport"><div id="stage">
   <img class="fond art" id="fond" src="assets/or_epice/fond.webp" alt="">
+  <div id="glow"></div>
   <div id="breath"><div id="scene">
     <div id="shadow"></div>
-    <img class="art frame" data-f="0" src="assets/or_epice/galette_fermee.webp" alt="">
-    <img class="art frame" data-f="1" src="assets/or_epice/galette_depliage_01.webp" alt="">
-    <img class="art frame" data-f="2" src="assets/or_epice/galette_depliage_02.webp" alt="">
-    <img class="art frame" data-f="3" src="assets/or_epice/galette_depliage_03.webp" alt="">
-    <img class="art frame" data-f="4" src="assets/or_epice/galette_ouverte.webp" alt="">
+    <canvas class="art frame" id="galCv" width="1560" height="1440"></canvas>
+    <img class="art frame" id="galClosed" src="assets/or_epice/galette_fermee.webp" alt="" style="left:130px;width:560px">
     <img class="art" id="garniture" src="assets/or_epice/garniture.webp" alt="">
     <img class="art" id="alu" src="assets/or_epice/alu.webp" alt="">
     <img class="art ecu" id="ecuClosed" src="assets/or_epice/ecusson_ferme.webp" alt="" style="left:292px;top:140px;width:236px;height:470px">
@@ -237,20 +255,19 @@ button,select,input{font-family:inherit}
     </div>
   </div>
 
-  <div class="keysbox">
+  <button class="kbdToggle" id="kbdToggle" aria-expanded="true" aria-controls="kbd">🎹 Clavier <span class="chev">▾</span></button>
+  <div class="kbd" id="kbd">
     <div class="oct"><button id="octUp" aria-label="Octave plus haut">+</button><span id="octLbl">C3</span><button id="octDn" aria-label="Octave plus bas">−</button></div>
     <div class="keys" id="keys" aria-label="Clavier : touches A à L et W, E, T, Y, U, O, P de ton ordinateur"></div>
   </div>
 </div></div>
 
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+<div class="modal" id="modal" role="dialog" aria-labelledby="mTitle">
   <div class="card">
-    <h3 id="mTitle">Skins Durum Labs</h3>
-    <p>Or épicé utilise tes calques. Les trois autres skins sont pour l'instant une teinte des mêmes calques, en attendant leurs propres PNG.</p>
+    <h3 id="mTitle">SKIN</h3>
     <div class="skins" id="skins"></div>
     <label class="chk"><input type="checkbox" id="optHit" checked> Le durum vibre quand on joue</label>
     <label class="chk"><input type="checkbox" id="optSmoke" checked> Fumée sur le Synthé Proute</label>
-    <button class="close" id="mClose">Fermer</button>
   </div>
 </div>
 <div id="toast">Clique n'importe où pour activer le son · clavier : A S D F G H J K</div>
@@ -356,33 +373,95 @@ const MEAT_IMG={kefta:"viande_kefta",adana:"viande_adana",pita:"viande_pita",veg
 // largeur visible de la galette pour chaque image (fermée, 01, 02, 03, ouverte), en px écran
 const VISW=[272,284,542,668,780];
 
-/* ================== ANIMATION DU DÉROULÉ ================== */
-let P=0,PT=0;                 // 0 = fermé … 4 = ouvert
-const frames=[...document.querySelectorAll(".frame")];
+/* ================== ANIMATION DU DÉROULÉ ==================
+   La galette ouverte (une seule image HD) s'enroule de chaque côté autour d'un rouleau virtuel.
+   Chaque fine bande verticale est placée et éclairée selon sa position sur le rouleau : mouvement continu, sans sauts. */
+let P=0,PT=0;                 // 0 = fermé … 4 = ouvert (avancement linéaire dans le temps)
 function clamp(v,a=0,b=1){return Math.max(a,Math.min(b,v))}
-function lerpVis(p){const i=Math.min(3,Math.floor(p)),f=p-i;return VISW[i]+(VISW[i+1]-VISW[i])*f}
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const ROLL_R=136, HALF=390, CX=390;            // rayon du rouleau, demi-largeur de la galette, centre (px écran)
+const galOpen=new Image();galOpen.src=A+"galette_ouverte.webp";
+const SHADES=10;let shaded=null;                // galette pré-éclairée à 10 niveaux (1x)
+function buildShades(){
+  if(!galOpen.complete||!galOpen.naturalWidth)return;
+  const f=FILT[S.skin]?FILT[S.skin].gal:"none";
+  shaded=[];
+  for(let k=0;k<SHADES;k++){
+    const c=document.createElement("canvas");c.width=780;c.height=720;const x=c.getContext("2d");
+    const b=.32+.68*k/(SHADES-1);
+    x.filter=(f==="none"?"":f+" ")+`brightness(${b.toFixed(3)})`+(k<SHADES/2?` sepia(${(.25*(1-k/(SHADES/2))).toFixed(2)})`:"");
+    x.drawImage(galOpen,0,0,780,720);shaded.push(c);
+  }
+}
+galOpen.onload=()=>{buildShades();renderAnim()};
+// géométrie : u = 0 fermé … 1 ouvert
+function rollGeom(u){const f=HALF*u, L=HALF-f, th=L/ROLL_R;return{f,L,th,ext:f+(th>=Math.PI/2?ROLL_R:ROLL_R*Math.sin(th))}}
+function drawGalette(u){
+  const cv=$("galCv"),x=cv.getContext("2d");x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,1560,1440);
+  if(u>=.999){x.filter=FILT[S.skin]&&FILT[S.skin].gal!=="none"?FILT[S.skin].gal:"none";x.drawImage(galOpen,0,0);x.filter="none";return}
+  if(!shaded)return;
+  x.setTransform(2,0,0,2,0,0);
+  const {f,L}=rollGeom(u),top=shaded[SHADES-1];
+  // partie à plat (au centre)
+  if(f>0.5)x.drawImage(top,CX-f,0,2*f,720,CX-f,0,2*f,720);
+  // ombre portée du rouleau sur la partie plate
+  for(const side of [-1,1]){
+    if(f<1||L<1)continue;const xs=CX+side*f,g=x.createLinearGradient(xs,0,xs-side*40,0);
+    g.addColorStop(0,"rgba(40,12,0,.45)");g.addColorStop(1,"rgba(40,12,0,0)");
+    x.save();x.globalCompositeOperation="source-atop";x.fillStyle=g;x.fillRect(Math.min(xs,xs-side*40),0,40,720);x.restore();
+  }
+  // parties enroulées : bandes de 1 px, peintes de l'arrière vers l'avant
+  const ds=1;
+  for(const side of [-1,1]){
+    for(let a=0;a<L;a+=ds){
+      const s=f+a, t0=a/ROLL_R, t1=(a+ds)/ROLL_R;
+      const x0=CX+side*(f+ROLL_R*Math.sin(t0)), x1=CX+side*(f+ROLL_R*Math.sin(t1));
+      const c=Math.cos((t0+t1)/2);                     // >0 : face intérieure vue d'en bas ; <0 : face extérieure (dessus du rouleau)
+      let light=Math.abs(c);
+      if(c<0)light=.55+.45*light;                     // le dessus du rouleau reçoit la lumière
+      else light=.25+.6*light;                        // le dessous plonge dans l'ombre
+      const k=Math.max(0,Math.min(SHADES-1,Math.round(light*(SHADES-1))));
+      const dx=Math.min(x0,x1),w=Math.max(.6,Math.abs(x1-x0));
+      const srcX=side>0?CX+s:CX-s-ds;
+      x.drawImage(shaded[k],srcX,0,ds,720,dx,0,w+.35,720);
+    }
+  }
+  // bord libre de la galette posé sur le dessus : petite ombre + liseré de lumière
+  const {th}=rollGeom(u);
+  for(const side of [-1,1]){
+    if(L<2)continue;
+    const tip=CX+side*(f+ROLL_R*Math.sin(th)),dir=-side*(th>Math.PI/2?1:-1);
+    const g=x.createLinearGradient(tip,0,tip+dir*26,0);g.addColorStop(0,"rgba(50,18,2,.5)");g.addColorStop(1,"rgba(50,18,2,0)");
+    x.save();x.globalCompositeOperation="source-atop";x.fillStyle=g;x.fillRect(Math.min(tip,tip+dir*26),0,26,720);
+    x.fillStyle="rgba(255,236,200,.35)";x.fillRect(tip-side*1.2-.6,0,1.2,720);x.restore();
+  }
+  x.setTransform(1,0,0,1,0,0);
+}
 function renderAnim(){
-  const i=Math.floor(P),f=P-i;
-  const fs=clamp((f-.25)/.5);frames.forEach((im,k)=>{im.style.opacity=k===i?1:(k===i+1?fs:0);im.style.zIndex=k===i+1?2:1});
-  const vw=lerpVis(P),open=P/4;
-  // garniture : suit la largeur de la galette
+  const u=ease(P/4),{f,ext}=rollGeom(u),vw=2*ext,open=u;
+  drawGalette(u);
+  $("galClosed").style.opacity=clamp(1-u/0.1);
+  $("galCv").style.opacity=clamp(u/0.06);
   const g=$("garniture"),cw=Math.min(620,vw*1.08),gw=cw/0.5975,gh=Math.min(gw*0.2,150);
   Object.assign(g.style,{width:gw+"px",height:gh+"px",left:(410-gw/2)+"px",top:(150-gh)+"px",zIndex:3});
-  // alu : quart bas
   const a=$("alu"),ah=175-35*open,aw=vw+18;
   Object.assign(a.style,{width:aw+"px",height:ah+"px",left:(410-aw/2)+"px",top:(782-ah)+"px",zIndex:4});
   $("shadow").style.width=(vw+60)+"px";$("shadow").style.left=(410-(vw+60)/2)+"px";
-  const ec=clamp(1-P/1.1),eo=clamp((P-2.7)/1.1);
-  $("ecuClosed").style.opacity=ec;$("ecuClosed").style.zIndex=5;
-  $("ecuOpen").style.opacity=eo;$("ecuOpen").style.zIndex=5;
-  $("ecuOpen").style.transform=`scale(${.92+.08*eo})`;
-  $("uiClosed").style.opacity=clamp(1-P/0.8);$("uiClosed").style.visibility=P<0.8?"visible":"hidden";
-  $("uiOpen").style.opacity=clamp((P-3.3)/0.7);$("uiOpen").style.visibility=P>3.3?"visible":"hidden";
+  // écusson fermé : se retire au début ; écusson ouvert : apparaît sur la partie déjà déroulée
+  $("ecuClosed").style.opacity=clamp(1-u/0.22);$("ecuClosed").style.transform=`scale(${1-.06*clamp(u/0.22)})`;$("ecuClosed").style.zIndex=5;
+  const L=Math.max(0,(410-f)-62),R=Math.max(0,758-(410+f));
+  const eo=$("ecuOpen");eo.style.zIndex=5;eo.style.opacity=clamp((u-.55)/.3);
+  const ml=Math.max(0,L-0),mr=696-Math.max(0,R),fe=60;   // masque à bords doux (px dans l'écusson)
+  const m=`linear-gradient(90deg,transparent ${ml}px,#000 ${ml+fe}px,#000 ${mr-fe}px,transparent ${mr}px)`;
+  eo.style.webkitMaskImage=m;eo.style.maskImage=m;eo.style.clipPath="none";
+  eo.style.transform=`scale(${.96+.04*clamp((u-.55)/.45)})`;
+  $("uiClosed").style.opacity=clamp(1-u/0.18);$("uiClosed").style.visibility=u<0.18?"visible":"hidden";
+  $("uiOpen").style.opacity=clamp((u-.86)/.14);$("uiOpen").style.visibility=u>0.86?"visible":"hidden";
 }
 let last=0;
 function animTick(t){
   const dt=Math.min(.05,(t-last)/1000||0);last=t;
-  if(P!==PT){const sp=4/0.8;P=PT>P?Math.min(PT,P+sp*dt):Math.max(PT,P-sp*dt);renderAnim()}
+  if(P!==PT){const sp=4/1.0;P=PT>P?Math.min(PT,P+sp*dt):Math.max(PT,P-sp*dt);renderAnim()}
   requestAnimationFrame(animTick);
 }
 
@@ -477,10 +556,11 @@ function loadPreset(i){
 }
 function applySkin(id){
   S.skin=id;const f=FILT[id];
-  frames.forEach(im=>im.style.filter=`drop-shadow(0 18px 22px rgba(0,0,0,.45)) ${f.gal==="none"?"":f.gal}`);
+  $("galClosed").style.filter=`drop-shadow(0 18px 22px rgba(0,0,0,.45)) ${f.gal==="none"?"":f.gal}`;buildShades();renderAnim();
   for(const e of ["ecuClosed","ecuOpen"])$(e).style.filter=`drop-shadow(0 8px 14px rgba(0,0,0,.45)) ${f.ecu==="none"?"":f.ecu}`;
   document.querySelectorAll(".tab").forEach(t=>t.style.filter=f.tab);
   $("fond").style.filter=f.bg;
+  $("glow").style.background={gold_spice:"radial-gradient(60% 55% at 50% 42%,rgba(255,154,60,.32),transparent 70%)",gourmet_cream:"radial-gradient(60% 55% at 50% 42%,rgba(255,240,214,.36),transparent 70%)",pepper_sesame:"radial-gradient(60% 55% at 50% 42%,rgba(176,170,160,.22),transparent 70%)",electronic_night:"radial-gradient(60% 55% at 50% 42%,rgba(67,196,194,.38),transparent 70%),radial-gradient(40% 40% at 15% 15%,rgba(164,123,197,.3),transparent 70%)"}[id];
   document.querySelectorAll(".skin").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
 }
 function pulse(){if(!S.hit)return;const d=$("scene");d.classList.add("hit");setTimeout(()=>d.classList.remove("hit"),90)}
@@ -637,8 +717,6 @@ function noteOn(m,vel=.85){
   keyVis(m,true);pulse();
 }
 function noteOff(m){held.delete(m);const v=active.get(m);if(v){v.forEach(x=>x.stop());active.delete(m)}keyVis(m,false)}
-function pulse(){if(!S.hit)return;const d=$("durum");d.classList.add("hit");setTimeout(()=>d.classList.remove("hit"),90)}
-function smoke(){const st=$("durum");for(let i=0;i<3;i++){const p=document.createElement("div");p.className="smoke";p.style.left=(st.offsetWidth/2+rnd(-30,30))+"px";p.style.bottom=rnd(0,30)+"px";p.style.setProperty("--dx",rnd(-60,60)+"px");p.style.animationDelay=i*.12+"s";st.appendChild(p);setTimeout(()=>p.remove(),2000)}}
 
 
 /* ================== CLAVIER ================== */
@@ -699,10 +777,10 @@ function fit(){const vw=innerWidth,vh=innerHeight-50;scale=Math.min(vw/830,vh/90
 function toast(t){const e=$("toast");e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,3500)}
 function init(){
   fillSelects();buildTabs();buildSauces();buildMeats();buildKeys();
-  $("skins").innerHTML=Object.entries(SKINS).map(([id,k])=>`<button class="skin" data-id="${id}" style="background:linear-gradient(135deg,${k.panel},${k.bg2})">${k.label}<small>${id==="gold_spice"?"calques d'origine":"teinte provisoire"}</small><span class="sw"><i style="background:${k.base}"></i><i style="background:${k.panel}"></i><i style="background:${k.accent}"></i><i style="background:${k.metal}"></i></span></button>`).join("");
+  $("skins").innerHTML=Object.entries(SKINS).map(([id,k])=>`<button class="skin" data-id="${id}"><span class="dot" style="background:radial-gradient(circle at 50% 50%,${k.base} 0 32%,transparent 33%),radial-gradient(circle at 40% 30%,${k.panel} 0 55%,${k.panel} 62%,transparent 63%),linear-gradient(160deg,#ffe6a8,${k.metal} 45%,#5a3a18)"></span>${k.label}</button>`).join("");
   $("skins").onclick=e=>{const b=e.target.closest(".skin");if(b){applySkin(b.dataset.id);try{localStorage.setItem("durumSkin",b.dataset.id)}catch(_){}}};
-  $("skinBtn").onclick=()=>$("modal").classList.add("on");$("mClose").onclick=()=>$("modal").classList.remove("on");
-  $("modal").onclick=e=>{if(e.target.id==="modal")$("modal").classList.remove("on")};
+  $("skinBtn").onclick=e=>{e.stopPropagation();$("modal").classList.toggle("on")};
+  document.addEventListener("pointerdown",e=>{if($("modal").classList.contains("on")&&!e.target.closest("#modal")&&e.target.id!=="skinBtn")$("modal").classList.remove("on")});
   $("optHit").onchange=e=>S.hit=e.target.checked;$("optSmoke").onchange=e=>S.smoke=e.target.checked;
   $("backBtn").onclick=()=>{S.tab=null;PT=0;syncUI()};
   document.querySelectorAll(".instSel").forEach(s=>s.onchange=e=>{S.inst=e.target.value;syncUI()});
@@ -711,6 +789,9 @@ function init(){
   $("presetSel").onchange=e=>loadPreset(+e.target.value);
   for(const [b,d] of [["prePrev",-1],["preNext",1],["barPrev",-1],["barNext",1]])$(b).onclick=()=>loadPreset(S.preset+d);
   $("vol").oninput=e=>{S.vol=+e.target.value;applyAudio();midiTouched="vol"};
+  const setKbd=h=>{$("stage").classList.toggle("kbd-hidden",h);$("kbdToggle").setAttribute("aria-expanded",!h);$("kbdToggle").firstChild.textContent=h?"🎹 Afficher le clavier ":"🎹 Clavier ";try{localStorage.setItem("durumKbdHidden",h?"1":"0")}catch(_){}};
+  $("kbdToggle").onclick=()=>setKbd(!$("stage").classList.contains("kbd-hidden"));
+  try{setKbd(localStorage.getItem("durumKbdHidden")==="1")}catch(_){setKbd(false)}
   $("octUp").onclick=()=>{S.oct=Math.min(7,S.oct+1);buildKeys()};$("octDn").onclick=()=>{S.oct=Math.max(1,S.oct-1);buildKeys()};
   $("soundBtn").onclick=async()=>{await initAudio();AC.resume();$("soundBtn").textContent="🔊 Son actif";toast("Joue avec la souris ou les touches A S D F G H J K (Z/X = octave)")};
   addEventListener("pointerdown",()=>{if(!AC)initAudio().then(()=>{$("soundBtn").textContent="🔊 Son actif"})},{once:true});

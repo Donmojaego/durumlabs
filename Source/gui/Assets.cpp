@@ -94,6 +94,12 @@ const Assets& Assets::forSkin (const juce::String& skinId)
                  load (viande_pita_png, viande_pita_pngSize), load (viande_vegan_png, viande_vegan_pngSize) };
     a->drops = { load (goutte_reverb_png, goutte_reverb_pngSize), load (goutte_chorus_png, goutte_chorus_pngSize),
                  load (goutte_flanger_png, goutte_flanger_pngSize) };
+    {
+        auto small = a->frames[4].rescaled (780, 720, juce::Graphics::highResamplingQuality);
+        for (int k = 0; k < numShades; ++k)
+            a->shades[(size_t) k] = applyFilter (small, { 0.32f + 0.68f * (float) k / (float) (numShades - 1), k < numShades / 2 ? 0.85f : 1.0f, 0, 1 });
+        a->shades[(size_t) numShades - 1] = small;
+    }
     auto& ref = *a;
     cache[skinId] = std::move (a);
     return ref;

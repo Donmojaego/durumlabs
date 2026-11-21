@@ -12,6 +12,8 @@ struct Assets
     std::array<juce::Image, 5> sauces;   // index 1..4 utilisés
     std::array<juce::Image, 4> meats;
     std::array<juce::Image, 3> drops;    // reverb, chorus, flanger
+    static constexpr int numShades = 10;
+    std::array<juce::Image, numShades> shades; // galette ouverte 780x720, éclairée de sombre à clair (animation)
 
     static const Assets& forSkin (const juce::String& skinId);
     static void clearCache();   // à appeler quand le dernier éditeur se ferme (évite de détruire des images après JUCE)

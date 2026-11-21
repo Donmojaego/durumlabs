@@ -124,6 +124,16 @@ public:
         }
     }
 
+    void drawCallOutBoxBackground (juce::CallOutBox&, juce::Graphics& g, const juce::Path& path, juce::Image&) override
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillPath (path, juce::AffineTransform::translation (0, 3));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xf5401214), 0, path.getBounds().getY(), juce::Colour (0xf5200708), 0, path.getBounds().getBottom(), false));
+        g.fillPath (path);
+        g.setColour (juce::Colour (0xffb98a4b)); g.strokePath (path, juce::PathStrokeType (1.2f));
+    }
+    int getCallOutBoxBorderSize (const juce::CallOutBox&) override { return 14; }
+    float getCallOutBoxCornerSize (const juce::CallOutBox&) override { return 12.0f; }
+
     void drawPopupMenuBackground (juce::Graphics& g, int w, int h) override
     {
         g.fillAll (findColour (juce::PopupMenu::backgroundColourId));

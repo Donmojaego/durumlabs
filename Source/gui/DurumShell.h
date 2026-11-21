@@ -25,6 +25,7 @@ public:
 
 private:
     const Assets* assets = nullptr;
+    juce::String skinId { "gold_spice" };
     float P = 0, breath = 0, hit = 0;
     struct Puff { float x, y, dx, age; };
     std::vector<Puff> puffs;
