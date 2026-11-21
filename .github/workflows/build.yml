@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -81,6 +80,8 @@ jobs:
 
   macos:
     name: macOS AU + VST3 (universel)
+    # Mac à la demande seulement (Actions > Build Durum Labs > Run workflow) ou sur une étiquette v* : les minutes Mac coûtent 10x
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -111,7 +112,7 @@ jobs:
 
   release:
     name: Publier la version
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    if: always() && needs.windows.result == 'success' && needs.tests.result == 'success' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: [tests, windows, macos]
     runs-on: ubuntu-latest
     steps:
@@ -120,7 +121,7 @@ jobs:
         run: echo "version=$(sed -nE 's/project\(DURUM_LABS VERSION ([0-9.]+)\)/\1/p' CMakeLists.txt)" >> $GITHUB_OUTPUT
       - uses: actions/download-artifact@v4
         with: { path: out }
-      - run: mv out/DurumLabs-macOS/DurumLabs-macOS.dmg "out/Installer-DurumLabs-${{ steps.v.outputs.version }}-macOS.dmg"
+      - run: if [ -f out/DurumLabs-macOS/DurumLabs-macOS.dmg ]; then mv out/DurumLabs-macOS/DurumLabs-macOS.dmg "out/Installer-DurumLabs-${{ steps.v.outputs.version }}-macOS.dmg"; fi
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
