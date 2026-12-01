@@ -3,6 +3,8 @@
 #include "Params.h"
 #include "dsp/Instruments.h"
 #include "dsp/Fx.h"
+#include "dsp/SampleBank.h"
+#include "RLLicense.h"
 #include <atomic>
 #include <map>
 
@@ -68,6 +70,8 @@ public:
     int currentPreset() const { return presetIndex.load(); }
 
     juce::AudioProcessorValueTreeState apvts;
+    juce::SharedResourcePointer<durum::SampleBank> sampleBank;   // samples partagés par toutes les instances
+    rl::License license;                                          // Moonbase (réglages : licensing.json)
     juce::MidiKeyboardState keyboardState;
 
     // pour le GUI
@@ -101,6 +105,7 @@ private:
     juce::AudioBuffer<float> mono;
     juce::SmoothedValue<float> masterGain;
     double sr = 44100.0;
+    bool wasLicensed = true;
     std::atomic<int> presetIndex { 0 };
 
     // arpégiateur

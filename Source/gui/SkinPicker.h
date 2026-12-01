@@ -9,9 +9,16 @@ class SkinPicker : public juce::Component
 public:
     std::function<void (const juce::String&)> onSkin;
     std::function<void (bool)> onHit, onSmoke;
+    std::function<void()> onLicence;
 
-    SkinPicker (const juce::String& current, bool hit, bool smoke) : selected (current)
+    SkinPicker (const juce::String& current, bool hit, bool smoke, bool licenceConfigured = false, bool licensed = true, juce::String copyright = {})
+        : selected (current), licConfigured (licenceConfigured), licOk (licensed), copy (std::move (copyright))
     {
+        addAndMakeVisible (licBtn);
+        licBtn.setColour (juce::TextButton::buttonColourId, juce::Colour (0xffd9a24f));
+        licBtn.setColour (juce::TextButton::textColourOffId, juce::Colour (0xff3a0e10));
+        licBtn.setEnabled (licConfigured);
+        licBtn.onClick = [this] { if (onLicence) onLicence(); };
         for (auto* t : { &hitBox, &smokeBox })
         {
             addAndMakeVisible (*t);
@@ -23,13 +30,13 @@ public:
         smokeBox.setToggleState (smoke, juce::dontSendNotification);
         hitBox.onClick = [this] { if (onHit) onHit (hitBox.getToggleState()); };
         smokeBox.onClick = [this] { if (onSmoke) onSmoke (smokeBox.getToggleState()); };
-        setSize (292, 158);
+        setSize (292, 232);
     }
 
     void paint (juce::Graphics& g) override
     {
         g.setColour (juce::Colour (0xffE7B04C)); g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-        g.drawText ("SKIN", 12, 6, 100, 14, juce::Justification::left);
+        g.drawText (juce::String::fromUTF8 ("SKIN \xc2\xb7 R\xc3\x89GLAGES"), 12, 6, 200, 14, juce::Justification::left);
         const auto& all = skins();
         for (int i = 0; i < (int) all.size(); ++i)
         {
@@ -61,12 +68,21 @@ public:
             g.drawFittedText (k.label, juce::Rectangle<int> ((int) r.getX() - 8, (int) r.getBottom() + 5, (int) r.getWidth() + 16, 24), juce::Justification::centredTop, 2);
         }
         g.setColour (juce::Colour (0x40E7B04C)); g.drawHorizontalLine (102, 12, (float) getWidth() - 12);
+        g.drawHorizontalLine (156, 12, (float) getWidth() - 12);
+        g.setColour (juce::Colour (0xffE7B04C)); g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+        g.drawText ("LICENCE", 12, 162, 100, 14, juce::Justification::left);
+        g.setColour (juce::Colour (0xe6F8E6C4)); g.setFont (juce::FontOptions (12.0f));
+        g.drawText (! licConfigured ? juce::String ("Version libre (licence pas encore active)") : licOk ? juce::String::fromUTF8 ("Licence activée") : juce::String::fromUTF8 ("Licence non activée"),
+                    12, 178, 180, 18, juce::Justification::left, true);
+        g.setColour (juce::Colour (0x99F8E6C4)); g.setFont (juce::FontOptions (10.0f));
+        g.drawText (copy, 12, 206, getWidth() - 24, 14, juce::Justification::left, true);
     }
 
     void resized() override
     {
         hitBox.setBounds (8, 106, getWidth() - 16, 22);
         smokeBox.setBounds (8, 128, getWidth() - 16, 22);
+        licBtn.setBounds (getWidth() - 100, 176, 88, 22);
     }
 
     void mouseMove (const juce::MouseEvent& e) override { const int h = hit (e.position); if (h != hover) { hover = h; repaint(); } }
@@ -85,6 +101,8 @@ private:
     int hit (juce::Point<float> p) const { for (int i = 0; i < 4; ++i) if (swatch (i).expanded (6).contains (p)) return i; return -1; }
 
     juce::String selected;
+    bool licConfigured = false, licOk = true; juce::String copy;
+    juce::TextButton licBtn { "Activer..." };
     int hover = -1;
     juce::ToggleButton hitBox { "Le durum vibre quand on joue" }, smokeBox { juce::String::fromUTF8 ("Fumée sur le Synthé Proute") };
 };

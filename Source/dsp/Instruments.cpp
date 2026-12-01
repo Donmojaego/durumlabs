@@ -47,7 +47,7 @@ static std::vector<Recipe> build()
       r.osc = { { W::Saw, 1, -7, .16f }, { W::Saw, 1, 6, .16f }, { W::Square, .5f, 0, .12f } }; adsr (r, .005f, .5f, .6f, .2f);
       lp (r, 380, 3200, 9, .35f, true); }
     { auto& r = add ("proute", "Synthé Proute", "Synthés"); r.special = Special::Proute;
-      r.osc = { { W::Saw, .5f, 0, .3f } }; adsr (r, .02f, .3f, .9f, .18f); lp (r, 420, 600, 6, .2f);
+      r.osc = { { W::Saw, .5f, 0, .22f } }; adsr (r, .02f, .3f, .9f, .18f); lp (r, 420, 600, 6, .2f);
       r.wobRate = 11; r.wobDepth = 140; }
     { auto& r = add ("lead", "Lead Samouraï", "Pluck & Lead");
       r.osc = { { W::Saw, 1, -5, .16f }, { W::Square, 1, 5, .12f } }; adsr (r, .01f, .3f, .75f, .2f); lp (r, 2200, 2500, 2, .3f);
@@ -71,6 +71,15 @@ static std::vector<Recipe> build()
     { auto& r = add ("darbouka", "Darbouka (arabe)", "Percussions"); r.special = Special::Perc; r.perc = 0; }
     { auto& r = add ("tabla", "Tabla (indienne)", "Percussions"); r.special = Special::Perc; r.perc = 1; }
     { auto& r = add ("djembe", "Djembé (africaine)", "Percussions"); r.special = Special::Perc; r.perc = 2; }
+
+    // instruments joués par la banque de samples (ajoutés à la fin : les anciens index ne bougent pas)
+    const auto& defs = sampleSetDefs();
+    for (size_t i = 0; i < defs.size(); ++i)
+    {
+        v.push_back ({}); auto& r = v.back();
+        r.id = defs[i].id; r.name = juce::String::fromUTF8 (defs[i].name); r.cat = juce::String::fromUTF8 (defs[i].family);
+        r.sampleSet = (int) i; adsr (r, 0.002f, 10.0f, 1.0f, (float) defs[i].releaseMs / 1000.0f);
+    }
     return v;
 }
 
@@ -130,9 +139,22 @@ float LayerGen::osc (Wave w, float& ph, float inc)
     return v;
 }
 
-void LayerGen::start (const Recipe& recipe, int midiNote, float velocity, float g)
+void LayerGen::start (const Recipe& recipe, int midiNote, float velocity, float g, const SampleBank* bank)
 {
     rc = &recipe; active = true; released = false; t = 0; env = 0; stage = 0; ctr = 0;
+    zone = nullptr;
+    if (recipe.sampleSet >= 0)
+    {
+        const SampleBank::Set* set = bank != nullptr ? bank->get (recipe.sampleSet) : nullptr;
+        int note = midiNote;
+        zone = set != nullptr ? SampleBank::pickZone (*set, note) : nullptr;
+        if (zone == nullptr) { active = false; return; }
+        spos = 0; srate = std::pow (2.0, (note - zone->root) / 12.0) * 44100.0 / sr;
+        vel = velocity; gain = g; slp = 0;
+        const float cut = 1800.0f + velocity * velocity * 16000.0f;          // les notes douces sont plus feutrées
+        slpCoef = 1.0f - std::exp (-juce::MathConstants<float>::twoPi * juce::jmin (cut, (float) sr * 0.45f) / (float) sr);
+        return;
+    }
     freq = 440.0f * std::pow (2.0f, (float) (midiNote - 69) / 12.0f); vel = velocity; gain = g;
     phase.fill (0); for (auto& p : phase) p = rng.nextFloat() * (rc->osc.empty() ? 0.0f : 1.0f);
     lfoPh = tremPh = amPh = wobPh = 0;
@@ -201,11 +223,26 @@ float LayerGen::tick()
     const float fsr = (float) sr, dt = 1.0f / fsr;
     float out = 0;
 
+    if (zone != nullptr)
+    {
+        const auto& d = zone->data;
+        const size_t i0 = (size_t) spos;
+        if (i0 + 2 >= d.size()) { active = false; return 0.0f; }
+        const float fr = (float) (spos - (double) i0);
+        float x = d[i0] + (d[i0 + 1] - d[i0]) * fr;
+        spos += srate;
+        slp += slpCoef * (x - slp); x = slp;
+        if (stage == 0) { env = juce::jmin (1.0f, env + dt / juce::jmax (0.0005f, R.a)); if (env >= 1.0f) stage = 1; }
+        else if (stage == 2) { env *= std::exp (-dt / juce::jmax (0.005f, R.r / 4.0f)); if (env < 1e-4f) active = false; }
+        t += dt;
+        return x * env * vel * gain * 0.8f;
+    }
+
     if (R.special == Special::Perc)
     {
         perc (out); t += dt;
         if (t > 1.6f) active = false;
-        return out * vel * gain * 0.9f;
+        return out * vel * gain * 0.62f;
     }
 
     // modulations de hauteur (cents)
@@ -251,7 +288,7 @@ float LayerGen::tick()
         ks[(size_t) ksW] = y; ksW = (ksW + 1) & mask;
         out += y;
         if (R.thump > 0) { out += std::sin (juce::MathConstants<float>::twoPi * phase[5]) * R.thump * vel * std::exp (-t / 0.08f); phase[5] += freq * dt; if (phase[5] >= 1) phase[5] -= 1; }
-        out *= 2.2f;
+        out *= 1.85f;
     }
     else if (! R.partials.empty())
     {

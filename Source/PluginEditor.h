@@ -26,13 +26,19 @@ public:
     BottomBar bar;
 
 private:
-    void fillInstrumentBox();
+    void rebuildLists (bool force = false);
+    void selectFamily (int familyIndex);
+    void selectInstrument (int recipeIdx);
+    juce::Array<int> instrumentsOf (const juce::String& fam) const;
+    juce::Array<int> presetsOf (int recipeIdx) const;
+    juce::StringArray families;
+    int shownInstrument = -1, shownPreset = -1;
     DurumLabsProcessor& proc;
     bool openLayout = false; int tab = -1;
-    juce::ComboBox instrument, preset;
-    juce::ArrowButton iPrev { "prev", 0.5f, juce::Colour (0xffE7B04C) }, iNext { "next", 0.0f, juce::Colour (0xffE7B04C) },
+    juce::ComboBox family, instrument, preset;
+    juce::ArrowButton fPrev { "fprev", 0.5f, juce::Colour (0xffE7B04C) }, fNext { "fnext", 0.0f, juce::Colour (0xffE7B04C) },
+                      iPrev { "prev", 0.5f, juce::Colour (0xffE7B04C) }, iNext { "next", 0.0f, juce::Colour (0xffE7B04C) },
                       pPrev { "pprev", 0.5f, juce::Colour (0xffE7B04C) }, pNext { "pnext", 0.0f, juce::Colour (0xffE7B04C) };
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> instAtt;
     TabButton tabs[3] { { "SAUCE", 0 }, { "VIANDE", 1 }, { juce::String::fromUTF8 ("FLUIDITÉ"), 2 } };
     SaucePanel sauce; ViandePanel viande; FluiditePanel fluid;
     juce::Rectangle<int> logoArea, summaryArea, vuArea, contentArea;
@@ -66,6 +72,7 @@ private:
     durum::ControlPanel panel;
     durum::KeyboardDrawer keyboard;
     juce::TextButton kbdToggle;
+    juce::Label signature;
     float kbdPos = 1.0f;          // 1 = clavier visible, 0 = caché
     void layoutKeyboard();
 

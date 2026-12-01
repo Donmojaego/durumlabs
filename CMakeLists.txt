@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(DURUM_LABS VERSION 0.4.0)
+project(DURUM_LABS VERSION 0.5.0)
 
 # Windows : runtime C++ intégré (pas besoin d'installer Visual C++ Redistributable)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -45,9 +45,13 @@ juce_add_plugin(DurumLabs
 
 file(GLOB DURUM_ASSETS ${CMAKE_CURRENT_SOURCE_DIR}/assets/or_epice/*.png)
 juce_add_binary_data(DurumAssets SOURCES ${DURUM_ASSETS})
+file(GLOB DURUM_SAMPLE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/samples/*.ogg)
+juce_add_binary_data(DurumSampleData HEADER_NAME DurumSamples.h NAMESPACE DurumSamples SOURCES ${DURUM_SAMPLE_FILES})
 
 target_sources(DurumLabs PRIVATE
     Source/gui/Assets.cpp
+    Source/Presets.cpp
+    Source/dsp/SampleBank.cpp
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
     Source/dsp/Instruments.cpp
@@ -55,6 +59,10 @@ target_sources(DurumLabs PRIVATE
     Source/gui/DurumShell.cpp)
 
 target_include_directories(DurumLabs PRIVATE Source)
+
+# licence Moonbase commune Room Labs (réglages : licensing.json — désactivée tant que le compte n'est pas prêt)
+include(${CMAKE_CURRENT_SOURCE_DIR}/common/licensing/RoomLabsLicensing.cmake)
+rl_add_licensing(DurumLabs ${CMAKE_CURRENT_SOURCE_DIR}/licensing.json)
 
 target_compile_definitions(DurumLabs PUBLIC
     JUCE_WEB_BROWSER=0
@@ -67,16 +75,17 @@ if(MSVC)
 endif()
 
 target_link_libraries(DurumLabs
-    PRIVATE juce::juce_audio_utils juce::juce_dsp DurumAssets
+    PRIVATE juce::juce_audio_utils juce::juce_dsp DurumAssets DurumSampleData
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 
 # Tests hors-ligne (rendu audio de tous les presets + captures du GUI)
 option(DURUM_TESTS "Construire l'outil de test" OFF)
 if(DURUM_TESTS)
     juce_add_console_app(DurumTests PRODUCT_NAME "DurumTests")
-    target_sources(DurumTests PRIVATE tests/TestMain.cpp Source/gui/Assets.cpp
+    target_sources(DurumTests PRIVATE tests/TestMain.cpp Source/gui/Assets.cpp Source/Presets.cpp Source/dsp/SampleBank.cpp
         Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/dsp/Instruments.cpp Source/gui/Panels.cpp Source/gui/DurumShell.cpp)
     target_include_directories(DurumTests PRIVATE Source)
     target_compile_definitions(DurumTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="Durum Labs" JucePlugin_IsSynth=1)
-    target_link_libraries(DurumTests PRIVATE juce::juce_audio_utils juce::juce_dsp DurumAssets PUBLIC juce::juce_recommended_config_flags)
+    rl_add_licensing(DurumTests ${CMAKE_CURRENT_SOURCE_DIR}/licensing.json)
+    target_link_libraries(DurumTests PRIVATE juce::juce_audio_utils juce::juce_dsp DurumAssets DurumSampleData PUBLIC juce::juce_recommended_config_flags)
 endif()

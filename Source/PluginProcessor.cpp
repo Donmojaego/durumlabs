@@ -18,7 +18,7 @@ void DurumVoice::startNote (int note, float velocity, juce::SynthesiserSound*, i
     if (all[(size_t) idx].special == Special::Arp) idx = recipeIndex ("pluck");
     const auto& rc = all[(size_t) idx];
 
-    layers[0].start (rc, note, velocity, 1.0f);
+    layers[0].start (rc, note, velocity, 1.0f, &proc.sampleBank.get());
     if (rc.special == Special::Proute) ++proc.proutCounter;
     ++proc.noteCounter;
 
@@ -28,7 +28,7 @@ void DurumVoice::startNote (int note, float velocity, juce::SynthesiserSound*, i
         const float d = proc.dose (i);
         const int n = note + sl.semis;
         if (sl.recipe >= 0 && d > 0.01f && n > 20 && n < 110)
-            layers[i + 1].start (all[(size_t) sl.recipe], n, velocity, d * 0.8f);
+            layers[i + 1].start (all[(size_t) sl.recipe], n, velocity, d * 0.8f, &proc.sampleBank.get());
         else
             layers[i + 1].kill();
     }
@@ -77,7 +77,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout DurumLabsProcessor::createLa
     f (pid::reverb, "Reverb", 0.45f);
     f (pid::chorus, "Chorus", 0.35f);
     f (pid::flanger, "Flanger", 0.0f);
-    f (pid::master, "Volume", 0.75f);
+    // Volume : 0,75 = niveau nominal (0 dB après la baisse de 3 dB du master), 1,0 = +6 dB de marge
+    p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { pid::master, 1 }, "Volume", NormalisableRange<float> (0, 1), 0.75f,
+        AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int)
+        { return v <= 0.0001f ? String ("-inf dB") : String (Decibels::gainToDecibels (std::pow (v / 0.75f, 2.4f)), 1) + " dB"; })));
     return { p.begin(), p.end() };
 }
 
@@ -94,6 +97,7 @@ DurumLabsProcessor::DurumLabsProcessor()
     apvts.state.setProperty ("hit", true, nullptr);
     apvts.state.setProperty ("smoke", true, nullptr);
     addListener (this);
+    license.start();
 }
 
 DurumLabsProcessor::~DurumLabsProcessor() { removeListener (this); }
@@ -113,7 +117,7 @@ void DurumLabsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) juce::jmax (samplesPerBlock, 2048), 2 };
     chorus.prepare (spec); chorus.setRate (0.7f); chorus.setDepth (0.25f); chorus.setCentreDelay (9.0f); chorus.setFeedback (0.0f);
     reverb.setSampleRate (sampleRate); reverb.reset();
-    masterGain.reset (sampleRate, 0.03); masterGain.setCurrentAndTargetValue (apvts.getRawParameterValue (pid::master)->load());
+    masterGain.reset (sampleRate, 0.03); masterGain.setCurrentAndTargetValue (std::pow (apvts.getRawParameterValue (pid::master)->load() / 0.75f, 2.4f) * 0.9f * 0.7079f);
     held.clear(); arpNote = -1; arpPhase = 0;
 }
 
@@ -236,18 +240,33 @@ void DurumLabsProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     if (rev > 0.001f) reverb.processStereo (L, R, n);
 
     // Master + limiteur doux
-    masterGain.setTargetValue (get (pid::master));
+    // Master : -3 dB fixes (demande Room Labs : niveau comparable aux instruments Korg & co),
+    // Volume jusqu'à +6 dB, écrêtage doux seulement au-dessus de -1 dBFS (rien n'écrase en dessous).
+    const float v = get (pid::master);
+    masterGain.setTargetValue (std::pow (v / 0.75f, 2.4f) * 0.9f * 0.7079f);   // 0.9 = ancien gain nominal (0,75 x 1,2)
+    auto softClip = [] (float x)
+    {
+        const float a = std::abs (x), k = 0.891f;
+        if (a <= k) return x;
+        return std::copysign (k + (1.0f - k) * std::tanh ((a - k) / (1.0f - k)), x);
+    };
     float peak = 0;
     int sw = scopeWrite.load();
     for (int i = 0; i < n; ++i)
     {
         const float g = masterGain.getNextValue();
-        L[i] = std::tanh (L[i] * g * 1.2f); R[i] = std::tanh (R[i] * g * 1.2f);
+        L[i] = softClip (L[i] * g); R[i] = softClip (R[i] * g);
         peak = juce::jmax (peak, std::abs (L[i]));
         if ((i & 3) == 0) { scope[sw] = L[i]; sw = (sw + 1) % scopeSize; }
     }
     scopeWrite = sw;
     level = juce::jmax (peak, level.load() * 0.9f);
+    if (! license.allowed())
+    {
+        if (wasLicensed) buffer.applyGainRamp (0, n, 1.0f, 0.0f); else buffer.clear();
+        wasLicensed = false;
+    }
+    else wasLicensed = true;
 }
 
 //==============================================================================

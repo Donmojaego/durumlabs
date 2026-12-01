@@ -3,6 +3,7 @@
 #include <vector>
 #include <array>
 #include <cmath>
+#include "SampleBank.h"
 
 namespace durum
 {
@@ -28,6 +29,7 @@ struct Recipe
     float ksDecay = 0, ksBright = 0, thump = 0, hammer = 0;
     float wobRate = 0, wobDepth = 0;
     Special special = Special::None; int perc = 0;
+    int sampleSet = -1;          // >= 0 : instrument joué par la banque de samples
 };
 
 const std::vector<Recipe>& recipes();
@@ -63,7 +65,7 @@ class LayerGen
 {
 public:
     void prepare (double sampleRate);
-    void start (const Recipe& rc, int midiNote, float velocity, float gain);
+    void start (const Recipe& rc, int midiNote, float velocity, float gain, const SampleBank* bank = nullptr);
     void release();
     void kill() { active = false; }
     bool isActive() const { return active; }
@@ -86,6 +88,7 @@ private:
     SVF f1, f2, nf, fm[3];
     int ctr = 0; float cutNow = 0;
     // corde pincée
+    const SampleBank::Zone* zone = nullptr; double spos = 0, srate = 1; float slp = 0, slpCoef = 1;
     std::vector<float> ks; int ksW = 0; float ksP = 0, ksDec = 0.99f, ksLp = 0; int ksExc = 0;
     // percussions : 2 tons + bruit
     float pf[2] {}, pfEnd[2] {}, pg[2] {}, pdec[2] {}, pph[2] {}, nG = 0, nDec = 0; SVF pn;

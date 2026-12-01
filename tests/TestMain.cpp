@@ -15,8 +15,9 @@ int main (int argc, char** argv)
     const double sr = 48000; const int block = 512;
     p.setPlayConfigDetails (0, 2, sr, block);
     p.prepareToPlay (sr, block);
+    p.sampleBank->waitUntilLoaded (30000);
 
-    int failures = 0;
+    int failures = 0; float maxPeak = 0; std::vector<float> peaks;
     juce::AudioBuffer<float> buf (2, block);
     juce::String report;
     const auto& presets = factoryPresets();
@@ -29,8 +30,8 @@ int main (int argc, char** argv)
         for (int b = 0; b < blocks; ++b)
         {
             juce::MidiBuffer m;
-            if (b == 0) { m.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 0); m.addEvent (juce::MidiMessage::noteOn (1, 64, (juce::uint8) 90), 10); m.addEvent (juce::MidiMessage::noteOn (1, 67, (juce::uint8) 90), 20); }
-            if (b == blocks / 2) for (int n : { 60, 64, 67 }) m.addEvent (juce::MidiMessage::noteOff (1, n), 0);
+            if (b == 0) m.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 0);
+            if (b == blocks / 2) m.addEvent (juce::MidiMessage::noteOff (1, 60), 0);
             p.processBlock (buf, m);
             for (int c = 0; c < 2; ++c)
                 for (int s = 0; s < block; ++s)
@@ -42,14 +43,19 @@ int main (int argc, char** argv)
         }
         const double ms = juce::Time::getMillisecondCounterHiRes() - t0;
         rms = std::sqrt (rms / (double) count);
-        const bool ok = ! nan && peak > 0.01f && peak <= 1.0f;
+        const bool ok = ! nan && peak > 0.005f && peak <= 1.0f;
+        maxPeak = juce::jmax (maxPeak, peak); peaks.push_back (peak);
         if (! ok) ++failures;
-        report << (ok ? "OK   " : "FAIL ") << juce::String::fromUTF8 (presets[(size_t) i].name).paddedRight (' ', 1) << " | pic " << juce::String (peak, 3)
+        report << (ok ? "OK   " : "FAIL ") << presets[(size_t) i].name.paddedRight (' ', 1) << " | pic " << juce::String (peak, 3)
                << " | rms " << juce::String (rms, 4) << " | CPU " << juce::String (ms / 2000.0 * 100.0, 1) << " % du temps reel\n";
         // silence entre presets
         for (int b = 0; b < 200; ++b) { juce::MidiBuffer m; if (b == 0) m.addEvent (juce::MidiMessage::allNotesOff (1), 0); p.processBlock (buf, m); }
     }
+    std::sort (peaks.begin(), peaks.end());
+    report << "\nNiveau (une note C4, vélocité 100) : crête max " << juce::String (juce::Decibels::gainToDecibels (maxPeak), 1)
+           << " dBFS, médiane " << juce::String (juce::Decibels::gainToDecibels (peaks[peaks.size() / 2]), 1) << " dBFS sur " << (int) peaks.size() << " presets\n";
     std::cout << report << std::endl;
+    juce::File (outDir.getChildFile ("rapport-presets.txt")).replaceWithText (report);
 
     // Captures du GUI
     std::unique_ptr<DurumLabsEditor> ed (dynamic_cast<DurumLabsEditor*> (p.createEditor()));

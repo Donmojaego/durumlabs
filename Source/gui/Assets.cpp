@@ -99,6 +99,9 @@ const Assets& Assets::forSkin (const juce::String& skinId)
         for (int k = 0; k < numShades; ++k)
             a->shades[(size_t) k] = applyFilter (small, { 0.32f + 0.68f * (float) k / (float) (numShades - 1), k < numShades / 2 ? 0.85f : 1.0f, 0, 1 });
         a->shades[(size_t) numShades - 1] = small;
+        auto under = applyFilter (load (galette_dessous_png, galette_dessous_pngSize), f.gal).rescaled (780, 720, juce::Graphics::highResamplingQuality);
+        for (int k = 0; k < numShades; ++k)
+            a->shadesUnder[(size_t) k] = applyFilter (under, { 0.40f + 0.60f * (float) k / (float) (numShades - 1), 1.0f, 0, 1 });
     }
     auto& ref = *a;
     cache[skinId] = std::move (a);

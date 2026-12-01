@@ -100,7 +100,8 @@ void DurumShell::paint (juce::Graphics& g)
                 const int k = juce::jlimit (0, Assets::numShades - 1, juce::roundToInt (light * (float) (Assets::numShades - 1)));
                 const float dx = juce::jmin (x0, x1), w = juce::jmax (0.6f, std::abs (x1 - x0)) + 0.4f;
                 const int srcX = juce::jlimit (0, 780 - (int) ds, side > 0 ? (int) (390 + s) : (int) (390 - s - ds));
-                g.drawImage (A.shades[(size_t) k].getClippedImage ({ srcX, 0, (int) ds, 720 }), { dx, Y0, w, H }, juce::RectanglePlacement::stretchToFit);
+                const auto& src = c < 0 ? A.shadesUnder[(size_t) k] : A.shades[(size_t) k];   // dessus du rouleau = dessous cuit de la galette
+                g.drawImage (src.getClippedImage ({ srcX, 0, (int) ds, 720 }), { dx, Y0, w, H }, juce::RectanglePlacement::stretchToFit);
             }
         // bord libre posé sur le rouleau : ombre douce + liseré clair
         for (int side = -1; side <= 1; side += 2)
