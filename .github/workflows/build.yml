@@ -104,11 +104,46 @@ jobs:
           cp -R "$A/VST3/Durum Labs.vst3" root/Library/Audio/Plug-Ins/VST3/
           cp -R "$A/Standalone/Durum Labs.app" root/Applications/
           codesign --force --deep -s - "root/Library/Audio/Plug-Ins/Components/Durum Labs.component" "root/Library/Audio/Plug-Ins/VST3/Durum Labs.vst3" "root/Applications/Durum Labs.app"
-          pkgbuild --root root --identifier fr.7throomacademy.durumlabs --version $(sed -nE 's/project\(DURUM_LABS VERSION ([0-9.]+)\)/\1/p' CMakeLists.txt) --install-location / dmg/DurumLabs.pkg
+          # Bundles NON déplaçables : l'AU, le VST3 et l'application ont le même identifiant (JUCE). Avec le réglage par défaut,
+          # macOS installait un format par-dessus un bundle déjà présent portant cet identifiant → VST3 « absent », AU écrasé.
+          pkgbuild --analyze --root root comp.plist
+          n=$(/usr/libexec/PlistBuddy -c "Print" comp.plist | grep -c "RootRelativeBundlePath")
+          for ((i = 0; i < n; i++)); do /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" comp.plist; /usr/libexec/PlistBuddy -c "Set :$i:BundleOverwriteAction upgrade" comp.plist 2>/dev/null || true; done
+          mkdir -p scripts; printf '#!/bin/bash\nkillall -9 AudioComponentRegistrar >/dev/null 2>&1 || true\nexit 0\n' > scripts/postinstall; chmod +x scripts/postinstall
+          pkgbuild --root root --component-plist comp.plist --scripts scripts --identifier fr.7throomacademy.durumlabs --version $(sed -nE 's/project\(DURUM_LABS VERSION ([0-9.]+)\)/\1/p' CMakeLists.txt) --install-location / dmg/DurumLabs.pkg
           cp docs/INSTALL_MAC.txt dmg/
           hdiutil create -volname "Durum Labs" -srcfolder dmg -ov -format UDZO DurumLabs-macOS.dmg
+      - name: Test d'installation réelle + pluginval (AU et VST3 installés)
+        run: |
+          P="Durum Labs"; ok=1; echo "# Durum Labs — vérifications macOS" > RAPPORT-MAC.md
+          MNT=$(mktemp -d); hdiutil attach DurumLabs-macOS.dmg -mountpoint "$MNT" -nobrowse -quiet
+          # leurre : ancienne copie portant le même identifiant ailleurs (le cas qui faisait disparaître le VST3)
+          mkdir -p "$HOME/Desktop/ancien"; cp -R "build/DurumLabs_artefacts/Release/Standalone/$P.app" "$HOME/Desktop/ancien/"
+          rm -rf "$HOME/Library/Audio/Plug-Ins/Components/$P.component"
+          sudo installer -pkg "$MNT/DurumLabs.pkg" -target / > i1.txt 2>&1 && sudo installer -pkg "$MNT/DurumLabs.pkg" -target / > i2.txt 2>&1 || { ok=0; cat i1.txt i2.txt; }
+          hdiutil detach "$MNT" -quiet || true
+          for B in "/Library/Audio/Plug-Ins/VST3/$P.vst3" "/Library/Audio/Plug-Ins/Components/$P.component" "/Applications/$P.app"; do
+            X="$B/Contents/MacOS/$P"
+            if [ -f "$X" ]; then A=$(lipo -archs "$X"); echo "- [OK] présent : $B ($A)" >> RAPPORT-MAC.md
+              case "$A" in *arm64*x86_64*|*x86_64*arm64*) ;; *) ok=0; echo "- [ÉCHEC] non universel : $B" >> RAPPORT-MAC.md ;; esac
+            else ok=0; echo "- [ÉCHEC] absent après installation : $B" >> RAPPORT-MAC.md; fi
+          done
+          grep -q BNDL "/Library/Audio/Plug-Ins/VST3/$P.vst3/Contents/PkgInfo" && echo "- [OK] le VST3 installé est bien le VST3" >> RAPPORT-MAC.md || { ok=0; echo "- [ÉCHEC] contenu du VST3" >> RAPPORT-MAC.md; }
+          test -f "$HOME/Desktop/ancien/$P.app/Contents/MacOS/$P" && echo "- [OK] aucune copie déplacée (ancienne copie intacte)" >> RAPPORT-MAC.md || { ok=0; echo "- [ÉCHEC] déplacement de bundle" >> RAPPORT-MAC.md; }
+          killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 3
+          if auval -v aumu DrLb Rmlb > auval.txt 2>&1; then echo "- [OK] auval (AU installé)" >> RAPPORT-MAC.md; else ok=0; echo "- [ÉCHEC] auval" >> RAPPORT-MAC.md; tail -n 30 auval.txt; fi
+          curl -sL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip && unzip -q pv.zip -d pv
+          PV=$(find pv -name pluginval -type f -perm +111 | head -1)
+          for T in "/Library/Audio/Plug-Ins/VST3/$P.vst3" "/Library/Audio/Plug-Ins/Components/$P.component"; do
+            F=$(basename "$T"); if "$PV" --strictness-level 5 --timeout-ms 300000 --validate "$T" > "pv-$F.txt" 2>&1; then echo "- [OK] pluginval niveau 5 : $F" >> RAPPORT-MAC.md; else ok=0; echo "- [ÉCHEC] pluginval niveau 5 : $F" >> RAPPORT-MAC.md; grep -n -A6 "!!!" "pv-$F.txt" | head -40; fi
+          done
+          cat RAPPORT-MAC.md
+          [ "$ok" = 1 ]
       - uses: actions/upload-artifact@v4
         with: { name: DurumLabs-macOS, path: DurumLabs-macOS.dmg }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: rapport-macos, path: "RAPPORT-MAC.md\npv-*.txt\nauval.txt" }
 
   release:
     name: Publier la version
@@ -135,7 +170,8 @@ jobs:
 
             **Mac (11+, Apple Silicon et Intel)** : `Installer-DurumLabs-${{ steps.v.outputs.version }}-macOS.dmg` → clic droit > Ouvrir sur le .pkg.
 
-            Vérifié par la compilation : installation silencieuse réelle, VST3 trouvé au bon endroit, pluginval niveau 5 sur le plugin installé, désinstallation propre (Windows) ; auval (Mac).
+            Vérifié par la compilation : installation silencieuse réelle, VST3 trouvé au bon endroit, pluginval niveau 5 sur le plugin installé, désinstallation propre (Windows) ; Mac : .pkg installé deux fois sur une machine qui contient déjà une ancienne copie, AU + VST3 + application présents aux chemins standard, binaires universels arm64 + x86_64, auval, pluginval niveau 5 sur l'AU et le VST3 installés (voir RAPPORT-MAC.md).
           files: |
+            out/rapport-macos/RAPPORT-MAC.md
             out/DurumLabs-Windows/Installer-DurumLabs-*.exe
             out/Installer-DurumLabs-*-macOS.dmg

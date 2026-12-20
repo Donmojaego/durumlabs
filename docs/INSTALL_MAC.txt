@@ -1,9 +1,22 @@
 DURUM LABS - installation macOS (11 ou plus, Apple Silicon et Intel)
 ====================================================================
 
+0. Si tu avais installe la version 0.5.0 ou plus ancienne, supprime d'abord ces anciens fichiers
+   (l'ancien installeur pouvait les melanger) :
+   - /Library/Audio/Plug-Ins/VST3/Durum Labs.vst3
+   - /Library/Audio/Plug-Ins/Components/Durum Labs.component
+   - /Applications/Durum Labs.app
+   - et toute autre copie de "Durum Labs" (Bureau, Telechargements, ~/Library/Audio/Plug-Ins/...).
+
 1. Ouvre DurumLabs.pkg avec clic droit > Ouvrir (l'installeur n'est pas notarise par Apple).
    Si macOS bloque : Reglages Systeme > Confidentialite et securite > Ouvrir quand meme.
 
-2. Installe : AU + VST3 + application autonome "Durum Labs" dans Applications.
+2. L'installeur place toujours :
+   - le VST3 dans /Library/Audio/Plug-Ins/VST3/
+   - l'AU dans /Library/Audio/Plug-Ins/Components/
+   - l'application autonome dans /Applications/
+   Les plugins fonctionnent nativement sur Apple Silicon (M1, M2...) et sur Intel.
 
-3. Logic / Ableton : relance le logiciel, Durum Labs apparait dans les instruments (Room Labs).
+3. FL Studio (Mac) : Options > Manage plugins > Find installed plugins (VST3 et AU).
+   Logic Pro : relance Logic, Durum Labs apparait dans Instruments > AU Instruments > Room Labs.
+   Ableton : Preferences > Plug-ins > Rescan.
