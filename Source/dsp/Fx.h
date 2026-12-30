@@ -14,8 +14,10 @@ public:
     {
         sr = (float) sampleRate; N = (int) (sr * 2.0f);
         buf.assign ((size_t) N, 0.0f); w = 0; grains.clear(); grains.reserve (48); nx = 0;
+        setSmoothing (sampleRate); mixS = p.mix;
     }
     void set (const Params& np) { p = np; }
+    void setSmoothing (double sampleRate) { k = 1.0f - std::exp (-1.0f / (0.02f * (float) sampleRate)); }   // tau 20 ms
 
     // entrée mono (in), sortie stéréo
     void process (const float* in, float* outL, float* outR, int n)
@@ -24,7 +26,8 @@ public:
         {
             const float x = in[i];
             buf[(size_t) w] = x;
-            if (p.mix > 0 && p.dens > 0 && --nx <= 0 && grains.size() < 48)
+            mixS += (p.mix - mixS) * k;   // transition douce (Cuisson, changement de viande)
+            if (mixS > 0.0005f && p.dens > 0 && --nx <= 0 && grains.size() < 48)
             {
                 float len = juce::jmax (64.0f, p.size * sr * (0.7f + rng.nextFloat() * 0.6f));
                 float rate = std::pow (2.0f, (rng.nextFloat() * 2 - 1) * p.jit / 12.0f);
@@ -45,15 +48,15 @@ public:
                 if ((g.age += 1.0f) >= g.len) { grains[(size_t) k] = grains.back(); grains.pop_back(); }
             }
             const float norm = 1.4f / std::sqrt (juce::jmax (1.0f, p.dens * p.size));
-            outL[i] = x * (1 - p.mix) + l * norm * p.mix * 2.0f;
-            outR[i] = x * (1 - p.mix) + r * norm * p.mix * 2.0f;
+            outL[i] = x * (1 - mixS) + l * norm * mixS * 2.0f;
+            outR[i] = x * (1 - mixS) + r * norm * mixS * 2.0f;
             if (++w >= N) w = 0;
         }
     }
 
 private:
     struct Grain { float pos, rate, len, age, pan; };
-    Params p; float sr = 44100; int N = 88200, w = 0, nx = 0;
+    Params p; float mixS = 0, k = 0.001f; float sr = 44100; int N = 88200, w = 0, nx = 0;
     std::vector<float> buf; std::vector<Grain> grains; juce::Random rng;
 };
 
@@ -61,13 +64,15 @@ private:
 class Flanger
 {
 public:
-    void prepare (double sampleRate) { sr = (float) sampleRate; for (auto& b : d) b.assign (4096, 0.0f); w = 0; ph = 0; }
-    void process (float* L, float* R, int n, float mix)
+    void prepare (double sampleRate) { sr = (float) sampleRate; for (auto& b : d) b.assign (4096, 0.0f); w = 0; ph = 0; mixS = 0; k = 1.0f - std::exp (-1.0f / (0.02f * sr)); }
+    void process (float* L, float* R, int n, float mixTarget)
     {
-        if (mix <= 0.001f) return;
+        if (mixTarget <= 0.001f && mixS <= 0.0005f) { mixS = 0; quietFeed (L, R, n); return; }
         float* ch[2] { L, R };
         for (int i = 0; i < n; ++i)
         {
+            mixS += (mixTarget - mixS) * k;   // transition douce (tau 20 ms)
+            const float mix = mixS;
             for (int c = 0; c < 2; ++c)
             {
                 float lfo = std::sin (juce::MathConstants<float>::twoPi * (ph + (float) c * 0.25f));
@@ -84,6 +89,11 @@ public:
         }
     }
 private:
-    std::vector<float> d[2]; int w = 0; float ph = 0, sr = 44100;
+    // effet coupé : la ligne de retard continue d'être remplie (pas de vieux son au rallumage)
+    void quietFeed (const float* L, const float* R, int n)
+    {
+        for (int i = 0; i < n; ++i) { d[0][(size_t) w] = L[i]; d[1][(size_t) w] = R[i]; w = (w + 1) & 4095; ph += 0.22f / sr; if (ph >= 1) ph -= 1; }
+    }
+    std::vector<float> d[2]; int w = 0; float ph = 0, sr = 44100, mixS = 0, k = 0.001f;
 };
 } // namespace durum

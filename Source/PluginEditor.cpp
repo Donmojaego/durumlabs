@@ -189,9 +189,9 @@ void ControlPanel::paint (juce::Graphics& g)
         for (int i = 0; i < 3; ++i)
         {
             auto line = rr.removeFromTop (rh);
-            g.setColour (goldDim); g.setFont (uiFont (11));
+            g.setColour (goldDim); g.setFont (uiFont (12));
             g.drawText (rows[i][0], line.removeFromLeft (50), juce::Justification::centredLeft);
-            g.setColour (k.ink); g.setFont (uiFont (11, true));
+            g.setColour (k.ink); g.setFont (uiFont (12, true));
             g.drawFittedText (rows[i][1], line.toNearestInt(), juce::Justification::centredLeft, 1, 0.8f);
         }
         auto v = vuArea.toFloat().withHeight (5);
@@ -275,13 +275,15 @@ DurumLabsEditor::DurumLabsEditor (DurumLabsProcessor& p)
     kbdToggle.setColour (juce::ComboBox::outlineColourId, juce::Colour (0xffb98a4b));
     kbdToggle.onClick = [this]
     {
-        const bool hidden = ! (bool) proc.apvts.state.getProperty ("kbdHidden", false);
+        const bool hidden = ! (bool) proc.apvts.state.getProperty ("kbdHidden", true);
         proc.apvts.state.setProperty ("kbdHidden", hidden, nullptr);
         kbdToggle.setButtonText (hidden ? juce::String::fromUTF8 ("Afficher le clavier ▲") : juce::String::fromUTF8 ("Clavier ▼"));
     };
     {
-        const bool hidden = (bool) proc.apvts.state.getProperty ("kbdHidden", false);
-        kbdPos = hidden ? 0.0f : 1.0f;
+        // Le clavier est toujours replié à l'ouverture de la fenêtre (demande du 30/12).
+        proc.apvts.state.setProperty ("kbdHidden", true, nullptr);
+        const bool hidden = true;
+        kbdPos = 0.0f;
         kbdToggle.setButtonText (hidden ? juce::String::fromUTF8 ("Afficher le clavier ▲") : juce::String::fromUTF8 ("Clavier ▼"));
     }
 
@@ -295,7 +297,16 @@ DurumLabsEditor::DurumLabsEditor (DurumLabsProcessor& p)
     setResizable (true, true);
     setResizeLimits (DurumShell::rootW / 2, DurumShell::rootH / 2, DurumShell::rootW * 2, DurumShell::rootH * 2);
     if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) DurumShell::rootW / DurumShell::rootH);
-    setSize ((int) (DurumShell::rootW * 0.85), (int) (DurumShell::rootH * 0.85));
+    // Taille d'ouverture : 15 % plus petite que la 0.5.1 (0,85 x 0,85 = 72 % de la taille de base),
+    // et jamais plus de 45 % de la surface de l'écran.
+    double sc = 0.85 * 0.85;
+    if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+    {
+        const auto a = d->userArea;
+        const double maxSc = std::sqrt (0.45 * a.getWidth() * a.getHeight() / ((double) DurumShell::rootW * DurumShell::rootH));
+        sc = juce::jlimit (0.5, sc, juce::jmin (maxSc, 0.92 * a.getHeight() / DurumShell::rootH));
+    }
+    setSize ((int) (DurumShell::rootW * sc), (int) (DurumShell::rootH * sc));
 }
 
 DurumLabsEditor::~DurumLabsEditor()
@@ -376,7 +387,7 @@ void DurumLabsEditor::tick (float dt)
     panel.setContentAlpha (PT > 0 ? juce::jlimit (0.0f, 1.0f, (u - 0.86f) / 0.14f) : juce::jlimit (0.0f, 1.0f, 1.0f - u / 0.18f));
     panel.setVisible (PT > 0 ? u > 0.86f : u < 0.18f);
     {
-        const float target = (bool) proc.apvts.state.getProperty ("kbdHidden", false) ? 0.0f : 1.0f;
+        const float target = (bool) proc.apvts.state.getProperty ("kbdHidden", true) ? 0.0f : 1.0f;
         if (std::abs (kbdPos - target) > 0.001f)
         {
             kbdPos += (target - kbdPos) * juce::jmin (1.0f, dt * 13.0f);

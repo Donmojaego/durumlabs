@@ -62,6 +62,8 @@ private:
     void timerCallback() override { tick (1.0f / 60.0f); }
     void tick (float dt);
     double lastFrameMs = 0;
+    float idleAcc = 0;
+    bool isIdle() const { return P == PT && (kbdPos == 0.0f || kbdPos == 1.0f) && hit < 0.0005f; }
     void applySkin (const juce::String& id);
     void showSettings();
 
@@ -73,7 +75,7 @@ private:
     durum::KeyboardDrawer keyboard;
     juce::TextButton kbdToggle;
     juce::Label signature;
-    float kbdPos = 1.0f;          // 1 = clavier visible, 0 = caché
+    float kbdPos = 0.0f;          // 1 = clavier visible, 0 = caché
     void layoutKeyboard();
 
     int tab = -1;
@@ -85,7 +87,12 @@ private:
         const double now = juce::Time::getMillisecondCounterHiRes();
         const float dt = lastFrameMs > 0 ? (float) juce::jlimit (0.0, 0.05, (now - lastFrameMs) / 1000.0) : 1.0f / 60.0f;
         lastFrameMs = now;
-        tick (dt);
+        // Économie CPU/GPU : rien quand la fenêtre est cachée ; au repos (pas de déroulé,
+        // clavier immobile), l'animation de respiration tourne à 30 images/s au lieu de 60-144.
+        if (! isShowing()) return;
+        idleAcc += dt;
+        if (isIdle() && idleAcc < 1.0f / 30.0f) return;
+        tick (idleAcc); idleAcc = 0;
     } };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DurumLabsEditor)

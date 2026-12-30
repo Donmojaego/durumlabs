@@ -98,6 +98,8 @@ private:
     void handleArp (juce::MidiBuffer& midi, int numSamples);
 
     juce::Synthesiser synth;
+    struct { std::atomic<float> *meat = nullptr, *cook = nullptr, *spice = nullptr, *gx = nullptr, *gy = nullptr,
+             *cho = nullptr, *fla = nullptr, *rev = nullptr, *master = nullptr; } rp_;
     durum::Granular granular;
     durum::Flanger flanger;
     juce::dsp::Chorus<float> chorus;

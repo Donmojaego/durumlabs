@@ -205,17 +205,26 @@ void DurumLabsProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     mono.clear (0, n);
     synth.renderNextBlock (mono, midi, 0, n);
 
-    auto get = [&] (const char* id) { return apvts.getRawParameterValue (id)->load(); };
+    // Pointeurs de paramètres mis en cache (pas de recherche par nom dans le thread audio)
+    if (rp_.master == nullptr)
+    {
+        rp_.meat = apvts.getRawParameterValue (pid::meat);     rp_.cook = apvts.getRawParameterValue (pid::cook);
+        rp_.spice = apvts.getRawParameterValue (pid::spice);   rp_.gx = apvts.getRawParameterValue (pid::grainX);
+        rp_.gy = apvts.getRawParameterValue (pid::grainY);     rp_.cho = apvts.getRawParameterValue (pid::chorus);
+        rp_.fla = apvts.getRawParameterValue (pid::flanger);   rp_.rev = apvts.getRawParameterValue (pid::reverb);
+        rp_.master = apvts.getRawParameterValue (pid::master);
+    }
+    auto get = [&] (std::atomic<float>* a) { return a->load(); };
 
     // Viande
     static const float sizeMin[] { .025f, .05f, .12f, .1f }, sizeMax[] { .12f, .24f, .45f, .1f }, dens[] { 45, 28, 14, 0 }, jit[] { .8f, 4, .15f, 0 };
-    const int meat = (int) get (pid::meat);
-    const float cook = get (pid::cook), spice = get (pid::spice), gy = get (pid::grainY);
+    const int meat = (int) get (rp_.meat);
+    const float cook = get (rp_.cook), spice = get (rp_.spice), gy = get (rp_.gy);
     Granular::Params gp;
     gp.mix = meat == 3 ? 0.0f : cook;
     gp.dens = dens[meat] * (0.5f + cook);
     gp.size = sizeMin[meat] + (sizeMax[meat] - sizeMin[meat]) * (1.0f - gy);
-    gp.spread = get (pid::grainX) * 0.9f;
+    gp.spread = get (rp_.gx) * 0.9f;
     gp.jit = jit[meat] * (0.3f + spice * 1.7f);
     granular.set (gp);
 
@@ -224,7 +233,7 @@ void DurumLabsProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     granular.process (mono.getReadPointer (0), L, R, n);
 
     // Fluidité
-    const float cho = get (pid::chorus), fla = get (pid::flanger), rev = get (pid::reverb);
+    const float cho = get (rp_.cho), fla = get (rp_.fla), rev = get (rp_.rev);
     if (cho > 0.001f)
     {
         chorus.setMix (cho * 0.5f);
@@ -242,7 +251,7 @@ void DurumLabsProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     // Master + limiteur doux
     // Master : -3 dB fixes (demande Room Labs : niveau comparable aux instruments Korg & co),
     // Volume jusqu'à +6 dB, écrêtage doux seulement au-dessus de -1 dBFS (rien n'écrase en dessous).
-    const float v = get (pid::master);
+    const float v = get (rp_.master);
     masterGain.setTargetValue (std::pow (v / 0.75f, 2.4f) * 0.9f * 0.7079f);   // 0.9 = ancien gain nominal (0,75 x 1,2)
     auto softClip = [] (float x)
     {

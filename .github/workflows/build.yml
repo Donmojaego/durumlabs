@@ -64,7 +64,7 @@ jobs:
         run: |
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv
-          $p = Start-Process -FilePath ".\pv\pluginval.exe" -ArgumentList ('--strictness-level 5 --skip-gui-tests --output-dir pvlogs --validate "' + $env:CommonProgramFiles + '\VST3\Durum Labs.vst3"') -Wait -PassThru -NoNewWindow
+          $p = Start-Process -FilePath ".\pv\pluginval.exe" -ArgumentList ('--strictness-level 7 --skip-gui-tests --output-dir pvlogs --validate "' + $env:CommonProgramFiles + '\VST3\Durum Labs.vst3"') -Wait -PassThru -NoNewWindow
           Write-Host "pluginval exit code: $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { exit 1 }
       - name: Test de désinstallation
@@ -140,7 +140,7 @@ jobs:
           curl -sL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip && unzip -q pv.zip -d pv
           PV=$(find pv -name pluginval -type f -perm +111 | head -1)
           for T in "/Library/Audio/Plug-Ins/VST3/$P.vst3" "/Library/Audio/Plug-Ins/Components/$P.component"; do
-            F=$(basename "$T"); if "$PV" --strictness-level 5 --timeout-ms 300000 --validate "$T" > "pv-$F.txt" 2>&1; then echo "- [OK] pluginval niveau 5 : $F" >> RAPPORT-MAC.md; else ok=0; echo "- [ÉCHEC] pluginval niveau 5 : $F" >> RAPPORT-MAC.md; grep -n -A6 "!!!" "pv-$F.txt" | head -40; fi
+            F=$(basename "$T"); if "$PV" --strictness-level 7 --timeout-ms 300000 --validate "$T" > "pv-$F.txt" 2>&1; then echo "- [OK] pluginval niveau 7 : $F" >> RAPPORT-MAC.md; else ok=0; echo "- [ÉCHEC] pluginval niveau 7 : $F" >> RAPPORT-MAC.md; grep -n -A6 "!!!" "pv-$F.txt" | head -40; fi
           done
           cat RAPPORT-MAC.md
           [ "$ok" = 1 ]
@@ -175,7 +175,7 @@ jobs:
 
             **Mac (11+, Apple Silicon et Intel)** : `Installer-DurumLabs-${{ steps.v.outputs.version }}-macOS.dmg` → clic droit > Ouvrir sur le .pkg.
 
-            Vérifié par la compilation : installation silencieuse réelle, VST3 trouvé au bon endroit, pluginval niveau 5 sur le plugin installé, désinstallation propre (Windows) ; Mac : .pkg installé deux fois sur une machine qui contient déjà une ancienne copie, AU + VST3 + application présents aux chemins standard, binaires universels arm64 + x86_64, auval, pluginval niveau 5 sur l'AU et le VST3 installés (voir RAPPORT-MAC.md).
+            Vérifié par la compilation : installation silencieuse réelle, VST3 trouvé au bon endroit, pluginval niveau 7 sur le plugin installé, désinstallation propre (Windows) ; Mac : .pkg installé deux fois sur une machine qui contient déjà une ancienne copie, AU + VST3 + application présents aux chemins standard, binaires universels arm64 + x86_64, auval, pluginval niveau 7 sur l'AU et le VST3 installés (voir RAPPORT-MAC.md).
           files: |
             out/rapport-macos/RAPPORT-MAC.md
             out/DurumLabs-Windows/Installer-DurumLabs-*.exe
